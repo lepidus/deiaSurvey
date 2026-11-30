@@ -4,8 +4,8 @@
 {/if}
 
 <div data-deia-question="{$question['questionId']|escape}"{if $question['showWhen']|default:[]} data-show-when-question="{$question['showWhen'][0]|escape}" data-show-when-option="{$question['showWhen'][1]|escape}" hidden{/if}>
-{fbvFormSection class="deiaQuestion" title=$question['title'] required=true translate=false}
-    {fbvFormSection for=$questionId description=$question['description'] translate=false list=$isListSection}
+{fbvFormSection class="deiaQuestion" title=$question['title']|escape required=true translate=false}
+    {fbvFormSection for=$questionId description=$question['description']|escape translate=false list=$isListSection}
         {if $question['type'] == $questionTypeConsts['TYPE_SMALL_TEXT_FIELD']}
             {fbvElement type="text" multilingual="true" name=$questionId id="deiaResponses" value=$question['response']['value'] required=true size=$fbvStyles.size.SMALL}
         {elseif $question['type'] == $questionTypeConsts['TYPE_TEXT_FIELD']}
@@ -19,7 +19,7 @@
                         type="checkbox"
                         name="{$questionId}[]"
                         id="deiaResponses"
-                        label=$responseOption->getLocalizedOptionText()
+                        label=$responseOption->getLocalizedOptionText()|escape
                         value=$responseOption->getId()
                         checked=in_array($responseOption->getId(), $question['response']['value'])
                         translate=false
