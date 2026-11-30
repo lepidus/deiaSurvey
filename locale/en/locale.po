@@ -250,9 +250,7 @@ msgid "plugins.generic.deiaSurvey.report.contextReport.ops"
 msgstr "Preprint Server Report"
 
 msgid "plugins.generic.deiaSurvey.report.contextReport.description"
-msgstr "This report includes data from the responses of all users in the current context."
-" It includes responses to questions in the standard question block, as well as responses from custom question blocks."
-" Each response is anonymized to ensure user privacy."
+msgstr "This report shows counts for each option and the number of filled text answers for each question in the active blocks of this context."
 
 msgid "plugins.generic.deiaSurvey.report.siteReport"
 msgstr "Site Report"

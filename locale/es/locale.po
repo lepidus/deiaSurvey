@@ -251,9 +251,7 @@ msgid "plugins.generic.deiaSurvey.report.contextReport.ops"
 msgstr "Informe del Servidor de Preprints"
 
 msgid "plugins.generic.deiaSurvey.report.contextReport.description"
-msgstr "Este informe incluye los datos de las respuestas de todos los usuarios del contexto actual."
-" Se incluyen las respuestas a las preguntas del bloque estándar, así como las respuestas de los bloques de preguntas personalizados."
-" Cada respuesta es anonimizada, lo que garantiza la privacidad de los usuarios."
+msgstr "Este informe muestra cuántas veces se seleccionó cada opción y cuántas respuestas de texto se completaron por pregunta en los bloques activos de este contexto."
 
 msgid "plugins.generic.deiaSurvey.report.siteReport"
 msgstr "Informe del Sitio"
