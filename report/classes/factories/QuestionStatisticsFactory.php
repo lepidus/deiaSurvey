@@ -3,7 +3,6 @@
 namespace APP\plugins\generic\deiaSurvey\report\classes\factories;
 
 use APP\plugins\generic\deiaSurvey\report\classes\QuestionStatistics;
-use APP\plugins\generic\deiaSurvey\classes\deiaQuestion\DeiaQuestion;
 use APP\plugins\generic\deiaSurvey\classes\facades\Repo;
 
 class QuestionStatisticsFactory
@@ -26,44 +25,9 @@ class QuestionStatisticsFactory
             ->getMany();
 
         foreach ($responses as $response) {
-            $responseValue = $response->getValue();
-
-            if ($this->questionTypeHasResponseOptions()) {
-                if ($this->questionType == DeiaQuestion::TYPE_DROP_DOWN_BOX) {
-                    $responseValue = [$responseValue];
-                }
-
-                foreach ($responseValue as $selectedOptionId) {
-                    $questionStats->incrementOptionCount((int) $selectedOptionId);
-                }
-                continue;
-            }
-
-            if ($this->isFilledResponseValue($responseValue)) {
-                $questionStats->incrementFilledResponseCount();
-            }
+            $questionStats->countResponse($this->questionType, $response->getValue());
         }
 
         return $questionStats;
-    }
-
-    private function questionTypeHasResponseOptions(): bool
-    {
-        return in_array($this->questionType, [
-            DeiaQuestion::TYPE_CHECKBOXES,
-            DeiaQuestion::TYPE_RADIO_BUTTONS,
-            DeiaQuestion::TYPE_DROP_DOWN_BOX,
-        ]);
-    }
-
-    private function isFilledResponseValue($responseValue): bool
-    {
-        if (is_array($responseValue)) {
-            return count(array_filter($responseValue, function ($value) {
-                return trim((string) $value) !== '';
-            })) > 0;
-        }
-
-        return trim((string) $responseValue) !== '';
     }
 }
