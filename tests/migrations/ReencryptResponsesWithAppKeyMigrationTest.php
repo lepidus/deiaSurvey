@@ -66,13 +66,32 @@ class ReencryptResponsesWithAppKeyMigrationTest extends DatabaseTestCase
         self::assertSame($encryptedValue, $updatedValue);
     }
 
+    public function testKeepsNonStringLegacyEnvelopeUnchanged(): void
+    {
+        $this->setLegacySecret();
+        $legacyValue = $this->encryptWithLegacySecret(42);
+        $responseId = $this->createResponseRow();
+        DB::table('deia_response_settings')->insert([
+            'deia_response_id' => $responseId,
+            'locale' => '',
+            'setting_name' => 'responseValue',
+            'setting_value' => $legacyValue,
+        ]);
+
+        (new ReencryptResponsesWithAppKeyMigration())->up();
+
+        self::assertSame($legacyValue, DB::table('deia_response_settings')
+            ->where('deia_response_id', $responseId)
+            ->value('setting_value'));
+    }
+
     private function setLegacySecret(): void
     {
         $configData = &Config::getData();
         $configData['security'][self::LEGACY_SECRET_SETTING] = self::LEGACY_SECRET;
     }
 
-    private function encryptWithLegacySecret(string $plainText): string
+    private function encryptWithLegacySecret(string|int $plainText): string
     {
         $secret = hash('sha256', self::LEGACY_SECRET, true);
         $encrypter = new Encrypter($secret, 'aes-256-cbc');
