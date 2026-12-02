@@ -2,312 +2,105 @@
 
 namespace APP\plugins\generic\deiaSurvey\tests\report;
 
-use PKP\tests\PKPTestCase;
-use APP\plugins\generic\deiaSurvey\classes\deiaQuestionBlock\DeiaQuestionBlock;
+use APP\core\Application;
+use APP\core\PageRouter;
 use APP\plugins\generic\deiaSurvey\classes\deiaQuestion\DeiaQuestion;
+use APP\plugins\generic\deiaSurvey\classes\deiaQuestionBlock\DeiaQuestionBlock;
 use APP\plugins\generic\deiaSurvey\classes\deiaResponse\DeiaResponse;
 use APP\plugins\generic\deiaSurvey\classes\deiaResponseOption\DeiaResponseOption;
+use APP\plugins\generic\deiaSurvey\DeiaSurveyPlugin;
 use APP\plugins\generic\deiaSurvey\report\classes\ContextReport;
+use PKP\core\Dispatcher;
+use PKP\core\Registry;
+use PKP\tests\PKPTestCase;
 
 class ContextReportTest extends PKPTestCase
 {
-    private const CSV_FILE_PATH = '/tmp/deia_survey_context_report_test.csv';
-
-    private $contextReport;
-    private $questionBlocks;
-    private $questions;
-    private $locale = 'en';
-
     protected function setUp(): void
     {
         parent::setUp();
-        $this->questionBlocks = $this->createTestQuestionBlocks();
-        $this->questions = $this->createTestQuestions();
-        $this->contextReport = $this->createTestContextReport();
+        Registry::delete('request');
+        $application = Application::get();
+        $router = new PageRouter();
+        $router->setApplication($application);
+        $dispatcher = new Dispatcher();
+        $dispatcher->setApplication($application);
+        $router->setDispatcher($dispatcher);
+        $application->getRequest()->setRouter($router);
     }
 
-    private function createTestQuestionBlocks(): array
+    protected function tearDown(): void
     {
-        $questionBlocks = [];
-        for ($sequence = 1; $sequence <= 3; $sequence++) {
-            $questionBlock = new DeiaQuestionBlock();
-            $questionBlock->setAllData([
-                'id' => $sequence,
-                'title' => [
-                    $this->locale => "Question block number $sequence"
-                ],
-                'sequence' => $sequence,
-                'active' => 1
-            ]);
-            $questionBlocks[] = $questionBlock;
-        }
-
-        return $questionBlocks;
+        Registry::delete('request');
+        parent::tearDown();
     }
 
-    private function createTestQuestions(): array
+    public function testWritesCountsForOptionsAndFilledText(): void
     {
-        $questions = [];
-        $questionsPerBlock = 3;
-        foreach ($this->questionBlocks as $questionBlock) {
-            for ($sequence = 1; $sequence <= $questionsPerBlock; $sequence++) {
-                $questionId = (($questionBlock->getSequence() - 1) * $questionsPerBlock) + $sequence;
-                $question = new DeiaQuestion();
-                $question->setAllData([
-                    'id' => $questionId,
-                    'questionBlockId' => $questionBlock->getId(),
-                    'sequence' => $sequence,
-                    'questionType' => DeiaQuestion::TYPE_CHECKBOXES,
-                    'questionText' => [
-                        $this->locale => "Question number $questionId"
-                    ]
-                ]);
-
-                $questions[] = $question;
-            }
-        }
-
-        return $questions;
-    }
-
-    private function addUserTestResponsesToReport(array $userData)
-    {
-        $responseId = 10;
-        $responseOptionId = 123;
-
-        foreach ($this->questions as $question) {
-            $response = new DeiaResponse();
-            $response->setAllData([
-                'id' => $responseId,
-                'userId' => $userData['userId'],
-                'externalId' => $userData['externalId'],
-                'deiaQuestionId' => $question->getId(),
-                'responseValue' => [$responseOptionId]
-            ]);
-            $this->contextReport->addResponse($response);
-
-            $responseOption = new DeiaResponseOption();
-            $responseOption->setAllData([
-                'id' => $responseOptionId,
-                'deiaQuestionId' => $question->getId(),
-                'isTranslated' => true,
-                'optionText' => [
-                    $this->locale => "Response option $responseOptionId"
-                ]
-            ]);
-            $this->contextReport->addResponseOption($responseOption);
-
-            $responseId++;
-            $responseOptionId++;
-        }
-    }
-
-    private function createTestContextReport(): ContextReport
-    {
-        $contextReport = new ContextReport();
-
-        foreach ($this->questionBlocks as $questionBlock) {
-            $contextReport->addQuestionBlock($questionBlock);
-        }
-
-        foreach ($this->questions as $question) {
-            $contextReport->addQuestion($question);
-        }
-
-        return $contextReport;
-    }
-
-    public function testReportGeneratesQuestionsPrintingGuide()
-    {
-        $printingGuide = $this->contextReport->getQuestionsPrintingGuide();
-        $expectedPrintingGuide = [1, 2, 3, 4, 5, 6, 7, 8, 9];
-
-        $this->assertEquals($expectedPrintingGuide, $printingGuide);
-    }
-
-    public function testContextReportHeaders()
-    {
-        $headers = $this->contextReport->getHeaders();
-
-        $expectedBlocksHeader = ['Question block number 1', 'Question block number 2', 'Question block number 3'];
-        $this->assertEquals($expectedBlocksHeader, $headers[0]);
-
-        $expectedQuestionsHeader = [
-            'Question number 1',
-            'Question number 2',
-            'Question number 3',
-            'Question number 4',
-            'Question number 5',
-            'Question number 6',
-            'Question number 7',
-            'Question number 8',
-            'Question number 9'
-        ];
-        $this->assertEquals($expectedQuestionsHeader, $headers[1]);
-    }
-
-    public function testWritesContextReport()
-    {
-        $testUsersData = [
-            ['userId' => 234, 'externalId' => null],
-            ['userId' => 235, 'externalId' => null]
-        ];
-        foreach ($testUsersData as $userData) {
-            $this->addUserTestResponsesToReport($userData);
-        }
-
-        $this->contextReport->writeReport(self::CSV_FILE_PATH);
-
-        $this->assertFileExists(self::CSV_FILE_PATH);
-        $csvFile = fopen(self::CSV_FILE_PATH, 'r');
-        $UTF8_BOM = chr(0xEF) . chr(0xBB) . chr(0xBF);
-        fread($csvFile, strlen($UTF8_BOM));
-
-        $expectedBlocksHeader = ['Question block number 1', 'Question block number 2', 'Question block number 3'];
-        $blocksHeader = fgetcsv($csvFile);
-        $this->assertEquals($expectedBlocksHeader, $blocksHeader);
-
-        $expectedQuestionsHeader = [
-            'Question number 1',
-            'Question number 2',
-            'Question number 3',
-            'Question number 4',
-            'Question number 5',
-            'Question number 6',
-            'Question number 7',
-            'Question number 8',
-            'Question number 9'
-        ];
-        $questionsHeader = fgetcsv($csvFile);
-        $this->assertEquals($expectedQuestionsHeader, $questionsHeader);
-
-        $expectedResponses = [
-            'Response option 123',
-            'Response option 124',
-            'Response option 125',
-            'Response option 126',
-            'Response option 127',
-            'Response option 128',
-            'Response option 129',
-            'Response option 130',
-            'Response option 131'
-        ];
-        $firstUserResponses = fgetcsv($csvFile);
-        $this->assertEquals($expectedResponses, $firstUserResponses);
-
-        $secondUserResponses = fgetcsv($csvFile);
-        $this->assertEquals($expectedResponses, $secondUserResponses);
-
-        fclose($csvFile);
-        unlink(self::CSV_FILE_PATH);
-    }
-
-    public function testWritesContextReportWithExternalAuthorsData()
-    {
-        $testUsersData = [
-            ['userId' => 234, 'externalId' => null],
-            ['userId' => 235, 'externalId' => null],
-            ['userId' => null, 'externalId' => 'john.doe@email.com'],
-            ['userId' => null, 'externalId' => 'jane.doe@email.com']
-        ];
-        foreach ($testUsersData as $userData) {
-            $this->addUserTestResponsesToReport($userData);
-        }
-
-        $this->contextReport->writeReport(self::CSV_FILE_PATH);
-        $this->assertFileExists(self::CSV_FILE_PATH);
-
-        $csvFile = fopen(self::CSV_FILE_PATH, 'r');
-        $UTF8_BOM = chr(0xEF) . chr(0xBB) . chr(0xBF);
-        fread($csvFile, strlen($UTF8_BOM));
-
-        $blocksHeader = fgetcsv($csvFile);
-        $questionsHeader = fgetcsv($csvFile);
-
-        $expectedResponses = [
-            'Response option 123',
-            'Response option 124',
-            'Response option 125',
-            'Response option 126',
-            'Response option 127',
-            'Response option 128',
-            'Response option 129',
-            'Response option 130',
-            'Response option 131'
-        ];
-        $firstUserResponses = fgetcsv($csvFile);
-        $this->assertEquals($expectedResponses, $firstUserResponses);
-
-        $secondUserResponses = fgetcsv($csvFile);
-        $this->assertEquals($expectedResponses, $secondUserResponses);
-
-        $firstExternalAuthorResponses = fgetcsv($csvFile);
-        $this->assertEquals($expectedResponses, $firstExternalAuthorResponses);
-
-        $secondExternalAuthorResponses = fgetcsv($csvFile);
-        $this->assertEquals($expectedResponses, $secondExternalAuthorResponses);
-
-        fclose($csvFile);
-        unlink(self::CSV_FILE_PATH);
-    }
-
-    /**
-     * @dataProvider spreadsheetCells
-     */
-    public function testNeutralizesFormulaCellsInHeadersAndResponses(
-        string $blockTitle,
-        string $questionText,
-        string $responseValue,
-        string $expectedCsv
-    ) {
+        $plugin = new DeiaSurveyPlugin();
+        $plugin->pluginPath = 'plugins/generic/deiaSurvey';
+        $plugin->addLocaleData();
+        $locale = 'en';
         $report = new ContextReport();
         $block = new DeiaQuestionBlock();
-        $block->setAllData([
-            'id' => 99,
-            'title' => [$this->locale => $blockTitle],
-            'sequence' => 1,
-            'active' => 1,
-        ]);
-        $question = new DeiaQuestion();
-        $question->setAllData([
-            'id' => 99,
-            'questionBlockId' => 99,
-            'sequence' => 1,
-            'questionType' => DeiaQuestion::TYPE_TEXTAREA,
-            'questionText' => [$this->locale => $questionText],
-        ]);
-        $response = new DeiaResponse();
-        $response->setAllData([
-            'id' => 99,
-            'externalId' => 'external@example.invalid',
-            'deiaQuestionId' => 99,
-            'responseValue' => [$this->locale => $responseValue],
-        ]);
-
+        $block->setAllData(['id' => 1, 'title' => [$locale => 'Survey']]);
         $report->addQuestionBlock($block);
-        $report->addQuestion($question);
-        $report->addResponse($response);
-        $report->writeReport(self::CSV_FILE_PATH);
 
-        try {
-            // Check the CSV bytes, not PHP's matching proprietary escape parser.
-            $this->assertSame("\xEF\xBB\xBF" . $expectedCsv, file_get_contents(self::CSV_FILE_PATH));
-        } finally {
-            unlink(self::CSV_FILE_PATH);
-        }
-    }
-
-    public function spreadsheetCells(): array
-    {
-        return [
-            'formula-prefixes' => [
-                '=FORMULA', '+FORMULA', '@FORMULA',
-                "\"'=FORMULA\"\n\"'+FORMULA\"\n\"'@FORMULA\"\n",
-            ],
-            'cell-boundaries' => [
-                'a\\",=1+1,', 'a\\",=1+1,', 'a\\",=1+1,',
-                "\"a\\\"\",=1+1,\"\n\"a\\\"\",=1+1,\"\n\"a\\\"\",=1+1,\"\n",
-            ],
+        $questions = [
+            1 => [DeiaQuestion::TYPE_CHECKBOXES, 'Languages'],
+            2 => [DeiaQuestion::TYPE_TEXTAREA, '+Comment'],
+            3 => [DeiaQuestion::TYPE_DROP_DOWN_BOX, 'Preferred'],
+            4 => [DeiaQuestion::TYPE_RADIO_BUTTONS, 'No choices'],
         ];
+        foreach ($questions as $id => [$type, $title]) {
+            $question = new DeiaQuestion();
+            $question->setAllData([
+                'id' => $id, 'questionBlockId' => 1, 'questionType' => $type,
+                'questionText' => [$locale => $title], 'isTranslated' => true,
+            ]);
+            $report->addQuestion($question);
+        }
+
+        foreach ([[1, 11, 'A (north)'], [1, 12, 'A (south)'], [1, 13, 'Unused'], [3, 31, 'First, "quoted"']] as [$qid, $id, $label]) {
+            $option = new DeiaResponseOption();
+            $option->setAllData([
+                'id' => $id, 'deiaQuestionId' => $qid, 'isTranslated' => true,
+                'optionText' => [$locale => $label],
+            ]);
+            $report->addResponseOption($option);
+        }
+        $rows = [
+            [1, 17, null, [11, 12, '12']], [1, null, 'contributor@example.invalid', [12]],
+            [2, 17, null, [$locale => 'Individual comment']], [2, 18, null, [$locale => '   ']],
+            [3, 17, null, '31'],
+        ];
+        foreach ($rows as [$qid, $userId, $externalId, $value]) {
+            $response = new DeiaResponse();
+            $response->setAllData([
+                'deiaQuestionId' => $qid, 'userId' => $userId, 'externalId' => $externalId,
+                'responseValue' => $value,
+            ]);
+            $report->addResponse($response);
+        }
+
+        $file = tempnam(sys_get_temp_dir(), 'deia-report-');
+        try {
+            $report->writeReport($file);
+            $csv = file_get_contents($file);
+            $this->assertSame("\xEF\xBB\xBF", substr($csv, 0, 3));
+            $lines = explode("\n", rtrim(substr($csv, 3), "\n"));
+            $header = array_shift($lines);
+            $this->assertSame(['Question Block', 'Question text', 'Response options', 'Responses'], str_getcsv($header, ',', '"', '\\'));
+            $this->assertSame([
+                '"Survey","Languages","A (north)","1"',
+                '"Survey","Languages","A (south)","2"',
+                '"Survey","Languages","Unused","0"',
+                '"Survey","\'+Comment","","1"',
+                '"Survey","Preferred","First, ""quoted""","1"',
+                '"Survey","No choices","","0"',
+            ], $lines);
+        } finally {
+            unlink($file);
+        }
     }
 }

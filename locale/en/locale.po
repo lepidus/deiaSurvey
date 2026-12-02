@@ -250,9 +250,19 @@ msgid "plugins.generic.deiaSurvey.report.contextReport.ops"
 msgstr "Preprint Server Report"
 
 msgid "plugins.generic.deiaSurvey.report.contextReport.description"
-msgstr "This report includes data from the responses of all users in the current context."
-" It includes responses to questions in the standard question block, as well as responses from custom question blocks."
-" Each response is anonymized to ensure user privacy."
+msgstr "This report shows counts for each option and the number of filled text answers for each question in the active blocks of this context."
+
+msgid "plugins.generic.deiaSurvey.report.contextReport.summary"
+msgstr "Aggregate counts"
+
+msgid "plugins.generic.deiaSurvey.report.contextReport.detailed"
+msgstr "Detailed responses"
+
+msgid "plugins.generic.deiaSurvey.report.contextReport.includeFreeText"
+msgstr "Include answers to open-ended questions in the detailed report"
+
+msgid "plugins.generic.deiaSurvey.report.contextReport.detailedDescription"
+msgstr "The detailed report contains one row per respondent and omits direct identifiers. Combinations of answers and free text may identify respondents."
 
 msgid "plugins.generic.deiaSurvey.report.siteReport"
 msgstr "Site Report"

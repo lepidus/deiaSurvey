@@ -10,134 +10,65 @@ use APP\plugins\generic\deiaSurvey\classes\deiaResponseOption\DeiaResponseOption
 
 class ContextReport
 {
-    private array $questionBlocks;
-    private array $questions;
-    private array $responses;
-    private array $responseOptions;
-    private $UTF8_BOM;
+    private array $blocks = [];
+    private array $questions = [];
+    private array $statistics = [];
+    private array $options = [];
 
-    public function __construct()
+    public function addQuestionBlock(DeiaQuestionBlock $block): void
     {
-        $this->questionBlocks = $this->questions = [];
-        $this->responses = $this->responseOptions = [];
-        $this->UTF8_BOM = chr(0xEF) . chr(0xBB) . chr(0xBF);
+        $this->blocks[$block->getId()] = $block;
     }
 
-    public function addQuestionBlock(DeiaQuestionBlock $block)
+    public function addQuestion(DeiaQuestion $question): void
     {
-        $this->questionBlocks[$block->getId()] = ['block' => $block, 'questionIds' => []];
+        $id = $question->getId();
+        $this->questions[$id] = $question;
+        $this->statistics[$id] = new QuestionStatistics();
     }
 
-    public function addQuestion(DeiaQuestion $question)
+    public function addResponse(DeiaResponse $response): void
     {
-        $questionBlockId = $question->getQuestionBlockId();
-        $questionId = $question->getId();
-
-        $this->questions[$questionId] = $question;
-
-        $blockQuestionIds = $this->questionBlocks[$questionBlockId]['questionIds'];
-        $blockQuestionIds[] = $questionId;
-        $this->questionBlocks[$questionBlockId]['questionIds'] = $blockQuestionIds;
+        $id = $response->getDeiaQuestionId();
+        $this->statistics[$id]->countResponse($this->questions[$id]->getQuestionType(), $response->getValue());
     }
 
-    public function addResponse(DeiaResponse $response)
+    public function addResponseOption(DeiaResponseOption $option): void
     {
-        $responseId = $response->getUserId() ?? $response->getExternalId();
-        $questionId = $response->getDeiaQuestionId();
-
-        $userResponses = $this->responses[$responseId] ?? [];
-        $userResponses[$questionId] = $response;
-        $this->responses[$responseId] = $userResponses;
+        $this->options[$option->getDeiaQuestionId()][] = $option;
     }
 
-    public function addResponseOption(DeiaResponseOption $responseOption)
+    public function writeReport(string $filePath): void
     {
-        $this->responseOptions[$responseOption->getId()] = $responseOption;
-    }
-
-    public function sequenceOrderFunction($left, $right)
-    {
-        return $left->getSequence() <=> $right->getSequence();
-    }
-
-    public function getHeaders(): array
-    {
-        $questionBlockHeaders = [];
-        $questionHeaders = [];
-
-        foreach ($this->questionBlocks as $questionBlockData) {
-            $questionBlock = $questionBlockData['block'];
-            $questionBlockHeaders[] = $questionBlock->getLocalizedTitle();
-
-            $blockQuestionIds = $questionBlockData['questionIds'];
-            foreach ($blockQuestionIds as $questionId) {
-                $question = $this->questions[$questionId];
-                $questionHeaders[] = $question->getLocalizedQuestionText();
-            }
+        $file = fopen($filePath, 'wb');
+        if ($file === false) {
+            throw new \RuntimeException('Could not open the context report for writing.');
         }
-
-        return [
-            $questionBlockHeaders,
-            $questionHeaders
-        ];
-    }
-
-    public function getQuestionsPrintingGuide(): array
-    {
-        $printingGuide = [];
-
-        foreach ($this->questionBlocks as $questionBlockData) {
-            $blockQuestionIds = $questionBlockData['questionIds'];
-            $printingGuide = array_merge($printingGuide, $blockQuestionIds);
-        }
-
-        return $printingGuide;
-    }
-
-    public function writeReport(string $filePath)
-    {
-        $csvFile = fopen($filePath, 'wt');
-        fprintf($csvFile, $this->UTF8_BOM);
-
-        $headers = $this->getHeaders();
-        CsvRowWriter::write($csvFile, $headers[0]);
-        CsvRowWriter::write($csvFile, $headers[1]);
-
-        $printingGuide = $this->getQuestionsPrintingGuide();
-        $textualQuestionTypes = [DeiaQuestion::TYPE_SMALL_TEXT_FIELD, DeiaQuestion::TYPE_TEXT_FIELD, DeiaQuestion::TYPE_TEXTAREA];
-
-        foreach ($this->responses as $responseSet) {
-            $responsesLine = [];
-            foreach ($printingGuide as $questionId) {
-                $question = $this->questions[$questionId];
-                $response = $responseSet[$questionId] ?? null;
-                $responseValue = '';
-
-                if (is_null($response)) {
-                    $responsesLine[] = $responseValue;
+        try {
+            fwrite($file, "\xEF\xBB\xBF");
+            CsvRowWriter::write($file, [
+                __('plugins.generic.deiaSurvey.questionBlocks.edit'),
+                __('plugins.generic.deiaSurvey.questionBlocks.questions.text'),
+                __('plugins.generic.deiaSurvey.questionBlocks.questions.options'),
+                __('plugins.generic.deiaSurvey.report.responsesCount'),
+            ]);
+            foreach ($this->questions as $id => $question) {
+                $block = $this->blocks[$question->getQuestionBlockId()]->getLocalizedTitle();
+                $text = $question->getLocalizedQuestionText();
+                $stats = $this->statistics[$id];
+                $options = $this->options[$id] ?? [];
+                if (empty($options) || !QuestionStatistics::hasResponseOptions($question->getQuestionType())) {
+                    CsvRowWriter::write($file, [$block, $text, '', $stats->getFilledResponseCount()]);
                     continue;
                 }
-
-                if (in_array($question->getQuestionType(), $textualQuestionTypes)) {
-                    $responseValue = $response->getLocalizedData('responseValue');
-                } elseif ($question->getQuestionType() == DeiaQuestion::TYPE_DROP_DOWN_BOX) {
-                    $responseOption = $this->responseOptions[$response->getValue()];
-                    $responseValue = $responseOption->getLocalizedOptionText(true);
-                } else {
-                    $responseOptionsTexts = [];
-                    foreach ($response->getValue() as $selectedResponseOptionId) {
-                        $responseOption = $this->responseOptions[$selectedResponseOptionId];
-                        $responseOptionsTexts[] = $responseOption->getLocalizedOptionText(true);
-                    }
-                    $responseValue = implode(', ', $responseOptionsTexts);
+                foreach ($options as $option) {
+                    CsvRowWriter::write($file, [
+                        $block, $text, $option->getLocalizedOptionText(), $stats->getOptionCount($option->getId()),
+                    ]);
                 }
-
-                $responsesLine[] = $responseValue;
             }
-
-            CsvRowWriter::write($csvFile, $responsesLine);
+        } finally {
+            fclose($file);
         }
-
-        fclose($csvFile);
     }
 }

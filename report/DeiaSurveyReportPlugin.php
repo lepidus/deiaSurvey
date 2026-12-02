@@ -2,9 +2,8 @@
 
 namespace APP\plugins\generic\deiaSurvey\report;
 
-use PKP\plugins\ReportPlugin;
 use PKP\config\Config;
-use APP\plugins\generic\deiaSurvey\report\DeiaSurveyReportForm;
+use PKP\plugins\ReportPlugin;
 
 class DeiaSurveyReportPlugin extends ReportPlugin
 {
@@ -36,11 +35,17 @@ class DeiaSurveyReportPlugin extends ReportPlugin
     {
         $form = new DeiaSurveyReportForm($this);
         $form->initData();
-        if ($request->isPost($request)) {
+        if ($request->isPost()) {
             $reportParams = $request->getUserVars();
-            if ($form->validateReportGeneration($reportParams)) {
-                $form->generateReport($request, $reportParams);
+            if (($reportParams['reportType'] ?? null) === 'context'
+                && ($reportParams['contextReportType'] ?? null) === 'contextDetailed') {
+                $reportParams['reportType'] = 'contextDetailed';
             }
+            if (!$form->validateReportGeneration($reportParams, $request)) {
+                http_response_code(403);
+                return;
+            }
+            $form->generateReport($request, $reportParams);
         } else {
             $form->display($request);
         }

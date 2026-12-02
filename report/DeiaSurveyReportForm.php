@@ -2,17 +2,16 @@
 
 namespace APP\plugins\generic\deiaSurvey\report;
 
-use PKP\form\Form;
 use APP\core\Application;
-use APP\template\TemplateManager;
-use PKP\security\Validation;
-use PKP\core\PKPString;
-use PKP\form\validation\FormValidatorCSRF;
-use PKP\form\validation\FormValidatorPost;
 use APP\plugins\generic\deiaSurvey\report\classes\factories\{
     ContextReportFactory,
     SiteStatisticsReportFactory
 };
+use APP\template\TemplateManager;
+use PKP\core\PKPString;
+use PKP\form\Form;
+use PKP\security\Role;
+use PKP\security\Validation;
 
 class DeiaSurveyReportForm extends Form
 {
@@ -20,20 +19,14 @@ class DeiaSurveyReportForm extends Form
     private const STYLE_SHEET = 'styles/deiaSurveyReportForm.css';
     private const REPORT_TYPE_SITE = 'site';
     private const REPORT_TYPE_CONTEXT = 'context';
+    private const REPORT_TYPE_DETAILED = 'contextDetailed';
 
     private $plugin;
-    private $contextId;
 
     public function __construct($plugin)
     {
-        $request = Application::get()->getRequest();
-
         $this->plugin = $plugin;
-        $this->contextId = $request->getContext()->getId();
-
         parent::__construct($plugin->getTemplateResource(self::FORM_TEMPLATE));
-        $this->addCheck(new FormValidatorPost($this));
-        $this->addCheck(new FormValidatorCSRF($this));
     }
 
     public function initData()
@@ -42,15 +35,28 @@ class DeiaSurveyReportForm extends Form
         $this->setData('userIsSiteAdmin', $userIsSiteAdmin);
     }
 
-    public function validateReportGeneration($reportParams)
+    public function validateReportGeneration(array $reportParams, $request): bool
     {
+        if (!$request->isPost() || !$request->checkCSRF()) {
+            return false;
+        }
+
         $reportType = $reportParams['reportType'] ?? null;
 
-        if ($reportType === 'site') {
+        if ($reportType === self::REPORT_TYPE_SITE) {
             return Validation::isSiteAdmin();
         }
 
-        return $reportType === 'context';
+        return in_array($reportType, [self::REPORT_TYPE_CONTEXT, self::REPORT_TYPE_DETAILED], true)
+            && $this->canExportContextReport($request);
+    }
+
+    private function canExportContextReport($request): bool
+    {
+        $context = $request->getContext();
+        $user = $request->getUser();
+
+        return $context && $user && $user->hasRole(Role::ROLE_ID_MANAGER, $context->getId());
     }
 
     private function emitHttpHeaders($request, $reportType)
@@ -61,8 +67,9 @@ class DeiaSurveyReportForm extends Form
             ? 'site-deia-report-' . date('YmdHis') . '.csv'
             : $acronym . '-deia-report-' . date('YmdHis') . '.csv';
 
+        header('cache-control: no-store');
         header('content-type: text/comma-separated-values');
-        header("content-disposition: attachment; filename=$fileName");
+        header("content-disposition: attachment; filename={$fileName}");
     }
 
     public function generateReport($request, $reportParams)
@@ -74,10 +81,14 @@ class DeiaSurveyReportForm extends Form
             $siteStatsReportFactory = new SiteStatisticsReportFactory();
             $report = $siteStatsReportFactory->createSiteReport();
             $report->writeReport('php://output');
-        } elseif ($reportType == self::REPORT_TYPE_CONTEXT) {
+        } else {
             $contextId = $request->getContext()->getId();
             $contextReportFactory = new ContextReportFactory();
-            $report = $contextReportFactory->createContextReport($contextId);
+            $report = $contextReportFactory->createContextReport(
+                $contextId,
+                $reportType === self::REPORT_TYPE_DETAILED,
+                ($reportParams['includeFreeText'] ?? null) === '1'
+            );
             $report->writeReport('php://output');
         }
     }
@@ -93,7 +104,8 @@ class DeiaSurveyReportForm extends Form
         ]);
         $templateManager->assign([
             'application' => $application,
-            'userIsSiteAdmin' => $this->getData('userIsSiteAdmin')
+            'userIsSiteAdmin' => $this->getData('userIsSiteAdmin'),
+            'canExportContextReport' => $this->canExportContextReport($request),
         ]);
         $templateManager->display($this->plugin->getTemplateResource(self::FORM_TEMPLATE));
     }

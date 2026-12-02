@@ -4,6 +4,7 @@ namespace APP\plugins\generic\deiaSurvey\tests\deiaResponse;
 
 use APP\plugins\generic\deiaSurvey\classes\deiaResponse\DeiaResponse;
 use APP\plugins\generic\deiaSurvey\classes\deiaResponse\DAO;
+use Illuminate\Support\Facades\DB;
 use PKP\tests\DatabaseTestCase;
 use APP\plugins\generic\deiaSurvey\tests\helpers\TestHelperTrait;
 
@@ -63,6 +64,34 @@ class DAOTest extends DatabaseTestCase
             'externalId' => null,
             'externalType' => null
         ], $fetchedDeiaResponse->getAllData());
+    }
+
+    public function testReadsEmptyAndLegacyResponseValues(): void
+    {
+        $response = $this->createDeiaResponseObject();
+        $response->setValue([]);
+        $responseId = $this->deiaResponseDAO->insert($response);
+
+        DB::table('deia_response_settings')
+            ->where('deia_response_id', $responseId)
+            ->where('setting_name', 'optionsInputValue')
+            ->update(['setting_value' => serialize([45 => 'Legacy text'])]);
+
+        $stored = $this->deiaResponseDAO->get($responseId, $this->deiaQuestionId);
+        self::assertSame([], $stored->getValue());
+        self::assertSame([45 => 'Legacy text'], $stored->getOptionsInputValue());
+    }
+
+    public function testOnlyScalarAnswersAndOptionValuesAreReturned(): void
+    {
+        $response = $this->createDeiaResponseObject();
+        $response->setValue(new \stdClass());
+        $response->setOptionsInputValue([45 => new \stdClass()]);
+        $responseId = $this->deiaResponseDAO->insert($response);
+
+        $stored = $this->deiaResponseDAO->get($responseId, $this->deiaQuestionId);
+        self::assertNull($stored->getValue());
+        self::assertNull($stored->getOptionsInputValue());
     }
 
     public function testCreateDeiaResponseForExternalAuthor(): void
