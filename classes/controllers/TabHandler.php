@@ -61,11 +61,15 @@ class TabHandler extends Handler
             return new JSONMessage(false);
         }
 
+        $user = $request->getUser();
+        if (!$user || !$request->getContext()) {
+            return new JSONMessage(false);
+        }
+
         $form = new QuestionsForm($request, $args);
         if ($form->validate()) {
             $form->execute();
             $notificationMgr = new NotificationManager();
-            $user = $request->getUser();
             $notificationMgr->createTrivialNotification($user->getId());
         }
         return new JSONMessage(true);

@@ -30,4 +30,23 @@ class TabHandlerTest extends TestCase
 
         self::assertFalse($response->getStatus());
     }
+
+    public function testAnonymousSaveIsRejectedBeforeConstructingTheForm(): void
+    {
+        $request = new class () {
+            public function isPost(): bool
+            {
+                return true;
+            }
+
+            public function getUser()
+            {
+                return null;
+            }
+        };
+
+        $response = (new TabHandler())->saveDeiaData([], $request);
+
+        self::assertFalse($response->getStatus());
+    }
 }
