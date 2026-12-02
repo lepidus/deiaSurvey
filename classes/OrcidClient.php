@@ -29,7 +29,7 @@ class OrcidClient
         $this->orcidConfiguration = $orcidConfiguration->getOrcidConfiguration($contextId);
     }
 
-    public function requestOrcid(string $code, array $redirectParams)
+    public function requestOrcid(string $code)
     {
         if (is_null($this->orcidConfiguration)) {
             return null;
@@ -44,7 +44,7 @@ class OrcidClient
             'client_secret' => $this->orcidConfiguration['clientSecret'],
             'grant_type' => 'authorization_code',
             'code' => $code,
-            'redirect_uri' => $this->getRedirectUrl($redirectParams),
+            'redirect_uri' => $this->getRedirectUrl(),
         ];
 
         $response = $httpClient->request(
@@ -78,7 +78,7 @@ class OrcidClient
         $request->getSession()->setSessionVar(self::OAUTH_SESSION_KEY, [
             'stateHash' => hash('sha256', $state),
             'authorId' => (int) $redirectParams['authorId'],
-            'tokenHash' => hash('sha256', $redirectParams['authorToken']),
+            'encryptedAuthorToken' => (new DataEncryption())->encryptString($redirectParams['authorToken']),
             'contextId' => $this->contextId,
             'expiresAt' => \Carbon\Carbon::now()->addMinutes(10)->timestamp,
         ]);
@@ -88,26 +88,42 @@ class OrcidClient
                 'client_id' => $this->orcidConfiguration['clientId'],
                 'response_type' => 'code',
                 'scope' => $scope,
-                'redirect_uri' => $this->getRedirectUrl($redirectParams),
+                'redirect_uri' => $this->getRedirectUrl(),
                 'state' => $state,
             ]
         );
     }
 
-    public function consumeOAuthState($state, int $authorId, string $authorToken): bool
+    public function consumeOAuthState($state): ?array
     {
+        if (!is_string($state) || !preg_match('/^[a-f0-9]{64}$/D', $state)) {
+            return null;
+        }
+
         $session = Application::get()->getRequest()->getSession();
         $pending = $session->getSessionVar(self::OAUTH_SESSION_KEY);
+        if (!is_array($pending)
+            || ($pending['contextId'] ?? null) !== $this->contextId
+            || !isset($pending['stateHash'], $pending['authorId'], $pending['encryptedAuthorToken'])
+            || !hash_equals($pending['stateHash'], hash('sha256', $state))) {
+            return null;
+        }
+
         $session->unsetSessionVar(self::OAUTH_SESSION_KEY);
-        return is_string($state) && is_array($pending)
-            && ($pending['authorId'] ?? null) === $authorId
-            && ($pending['contextId'] ?? null) === $this->contextId
-            && ($pending['expiresAt'] ?? 0) > \Carbon\Carbon::now()->timestamp
-            && hash_equals($pending['tokenHash'], hash('sha256', $authorToken))
-            && hash_equals($pending['stateHash'], hash('sha256', $state));
+        if (($pending['expiresAt'] ?? 0) <= \Carbon\Carbon::now()->timestamp) {
+            return null;
+        }
+
+        try {
+            $authorToken = (new DataEncryption())->decryptString($pending['encryptedAuthorToken']);
+        } catch (\Exception $exception) {
+            return null;
+        }
+
+        return ['authorId' => $pending['authorId'], 'authorToken' => $authorToken];
     }
 
-    private function getRedirectUrl(array $params): string
+    private function getRedirectUrl(): string
     {
         $request = Application::get()->getRequest();
         return $request->getDispatcher()->url(
@@ -115,9 +131,7 @@ class OrcidClient
             Application::ROUTE_PAGE,
             null,
             'deiaQuestionnaire',
-            'orcidVerify',
-            null,
-            $params
+            'orcidVerify'
         );
     }
 
