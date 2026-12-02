@@ -27,6 +27,16 @@ class DeiaSurveyPluginTest extends DatabaseTestCase
         self::assertFalse($plugin->userShouldBeRedirected($this->createRequestStub()));
     }
 
+    public function testVerifiedOrcidIsHiddenFromApiResponses(): void
+    {
+        $plugin = new DeiaSurveyPlugin();
+        $schema = (object) ['properties' => (object) []];
+        $plugin->editAuthorSchema('Schema::get::author', [&$schema]);
+
+        self::assertFalse($schema->properties->deiaOrcid->apiSummary);
+        self::assertTrue($schema->properties->deiaOrcid->writeOnly);
+    }
+
     public function testDeiaTokenIsNeverSerializedOrAcceptedFromApiInput(): void
     {
         $schema = (object) ['properties' => (object) []];
