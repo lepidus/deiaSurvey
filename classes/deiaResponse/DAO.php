@@ -89,25 +89,34 @@ class DAO extends EntityDAO
         $deiaResponse = parent::fromRow($row);
 
         $encrypter = new DataEncryption();
-        $value = $deiaResponse->getValue();
-        if ($encrypter->textIsEncrypted($value)) {
-            $value = $encrypter->decryptString($value);
-        }
-
-        if (@unserialize($value)) {
-            $deiaResponse->setValue(unserialize($value));
-        }
-
-        $optionsInputValue = $deiaResponse->getOptionsInputValue();
-        if (!is_null($optionsInputValue) && $encrypter->textIsEncrypted($optionsInputValue)) {
-            $optionsInputValue = $encrypter->decryptString($optionsInputValue);
-        }
-
-        if (@unserialize($optionsInputValue)) {
-            $deiaResponse->setOptionsInputValue(unserialize($optionsInputValue));
+        foreach (['responseValue', 'optionsInputValue'] as $setting) {
+            $storedValue = $deiaResponse->getData($setting);
+            if ($storedValue !== null) {
+                $deiaResponse->setData($setting, $this->readStoredValue($storedValue, $encrypter));
+            }
         }
 
         return $deiaResponse;
+    }
+
+    private function readStoredValue(string $storedValue, DataEncryption $encrypter)
+    {
+        if ($encrypter->textIsEncrypted($storedValue)) {
+            $storedValue = $encrypter->decryptString($storedValue);
+        }
+
+        $value = @unserialize($storedValue, ['allowed_classes' => false]);
+        if ($value === false && $storedValue !== 'b:0;') {
+            return $storedValue;
+        }
+
+        // Responses contain scalar values, either directly or keyed by locale or option ID.
+        foreach (is_array($value) ? $value : [$value] as $item) {
+            if ($item !== null && !is_scalar($item)) {
+                return null;
+            }
+        }
+        return $value;
     }
 
     private function encryptResponseData(DeiaResponse $deiaResponse)

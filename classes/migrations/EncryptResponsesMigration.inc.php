@@ -27,7 +27,7 @@ class EncryptResponsesMigration extends Migration
             }
 
             if ($row['setting_name'] == 'optionsInputValue') {
-                $optionsInputValue = unserialize($settingValue);
+                $optionsInputValue = unserialize($settingValue, ['allowed_classes' => false]);
                 if (empty($optionsInputValue)) {
                     continue;
                 }

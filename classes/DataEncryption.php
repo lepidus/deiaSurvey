@@ -72,11 +72,18 @@ class DataEncryption
         $payload = base64_decode($encryptedText);
 
         try {
-            $decryptedString = $encrypter->decrypt($payload);
+            $serialized = $encrypter->decryptString($payload);
         } catch (Exception $e) {
             throw new Exception("DEIA Survey - Failed to decrypt string");
         }
 
-        return $decryptedString;
+        // Earlier versions encrypted the PHP serialization of the plaintext string.
+        $plainText = strncmp($serialized, 's:', 2) === 0
+            ? @unserialize($serialized, ['allowed_classes' => false])
+            : null;
+        if (!is_string($plainText)) {
+            throw new Exception('DEIA Survey - Invalid encrypted string format');
+        }
+        return $plainText;
     }
 }

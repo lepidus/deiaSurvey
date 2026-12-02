@@ -79,7 +79,7 @@ function conditionalTextQuestion(showWhen) {
 	};
 }
 
-function importBlock(block) {
+function importBlock(block, rowTitle = block.title.en_US) {
 	cy.get(blocksGrid).find('a.pkp_linkaction_importQuestionBlocks').click();
 	cy.get('#deiaQuestionBlocksImportForm').should('be.visible').then(($form) => {
 		const action = $form.attr('action');
@@ -102,7 +102,7 @@ function importBlock(block) {
 	});
 
 	openQuestionBlocks();
-	cy.contains(`${blocksGrid} tr.gridRow`, block.title.en_US).should('be.visible');
+	cy.contains(`${blocksGrid} tr.gridRow`, rowTitle).should('be.visible');
 }
 
 // Keep these requests in the browser session, whose user agent PKP 3.3 checks.
@@ -222,6 +222,31 @@ describe('DEIA Survey - Conditional questions', function () {
 				cy.contains('button:visible', 'OK').click();
 				cy.contains(`${blocksGrid} tr.gridRow`, title).should('not.exist');
 			});
+		});
+	});
+
+	it('displays imported labels as plain text in the profile', function () {
+		const text = 'Opção <em>A</em> & B';
+		const title = `${this.title} ${text}`;
+		const block = makeBlock(title, [
+			choiceQuestion('TYPE_CHECKBOXES', text, [text]),
+			choiceQuestion('TYPE_RADIO_BUTTONS', text, [text]),
+			choiceQuestion('TYPE_DROP_DOWN_BOX', text, [text]),
+		]);
+		block.description.en_US = text;
+		importBlock(block, this.title);
+		setBlockActive(this.title, true);
+		openProfile();
+		cy.contains(`${survey} legend`, this.title).closest('fieldset').within(() => {
+			cy.get('legend').should('have.text', title);
+			cy.get('label.description').first().should('have.text', text);
+			cy.get('.deiaQuestion > label').should('have.length', 3).each(($label) => {
+				expect($label.text().trim()).to.equal(`${text}*`);
+			});
+			cy.get('.responseOption label').should('have.length', 2).each(($label) => {
+				expect($label.text().trim()).to.equal(text);
+			});
+			cy.get('select option').should('have.text', text);
 		});
 	});
 
