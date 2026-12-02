@@ -2,16 +2,39 @@
 
 namespace APP\plugins\generic\deiaSurvey\tests\report;
 
-use PKP\tests\PKPTestCase;
-use APP\plugins\generic\deiaSurvey\DeiaSurveyPlugin;
-use APP\plugins\generic\deiaSurvey\classes\deiaQuestionBlock\DeiaQuestionBlock;
+use APP\core\Application;
+use APP\core\PageRouter;
 use APP\plugins\generic\deiaSurvey\classes\deiaQuestion\DeiaQuestion;
+use APP\plugins\generic\deiaSurvey\classes\deiaQuestionBlock\DeiaQuestionBlock;
 use APP\plugins\generic\deiaSurvey\classes\deiaResponse\DeiaResponse;
 use APP\plugins\generic\deiaSurvey\classes\deiaResponseOption\DeiaResponseOption;
+use APP\plugins\generic\deiaSurvey\DeiaSurveyPlugin;
 use APP\plugins\generic\deiaSurvey\report\classes\ContextReport;
+use PKP\core\Dispatcher;
+use PKP\core\Registry;
+use PKP\tests\PKPTestCase;
 
 class ContextReportTest extends PKPTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Registry::delete('request');
+        $application = Application::get();
+        $router = new PageRouter();
+        $router->setApplication($application);
+        $dispatcher = new Dispatcher();
+        $dispatcher->setApplication($application);
+        $router->setDispatcher($dispatcher);
+        $application->getRequest()->setRouter($router);
+    }
+
+    protected function tearDown(): void
+    {
+        Registry::delete('request');
+        parent::tearDown();
+    }
+
     public function testWritesCountsForOptionsAndFilledText(): void
     {
         $plugin = new DeiaSurveyPlugin();
