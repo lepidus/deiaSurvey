@@ -47,7 +47,16 @@ class ReencryptResponsesWithAppKeyMigration extends Migration
         $encryptedText = str_replace(self::LEGACY_BASE64_PREFIX, '', $encryptedText);
         $payload = base64_decode($encryptedText);
 
-        return $encrypter->decrypt($payload);
+        $serialized = $encrypter->decryptString($payload);
+
+        // Earlier versions encrypted the PHP serialization of the plaintext string.
+        $plainText = strncmp($serialized, 's:', 2) === 0
+            ? @unserialize($serialized, ['allowed_classes' => false])
+            : null;
+        if (!is_string($plainText)) {
+            throw new Exception('DEIA Survey - Invalid encrypted string format');
+        }
+        return $plainText;
     }
 
     private function getLegacySecretFromConfig(): string
