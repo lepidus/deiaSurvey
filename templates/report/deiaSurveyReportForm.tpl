@@ -20,11 +20,13 @@
 
                 {if $canExportContextReport}
                     {fbvFormArea id="contextReportSection" title="plugins.generic.deiaSurvey.report.contextReport.{$application}"}
-                        {fbvFormSection list=true description="plugins.generic.deiaSurvey.report.contextReport.description"}
+                        <p>{translate key="plugins.generic.deiaSurvey.report.contextReport.description"}</p>
+                        {fbvFormSection list=true}
                             {fbvElement type="radio" id="deiaReportSummary" name="contextReportType" value="context" checked=true label="plugins.generic.deiaSurvey.report.contextReport.summary"}
                             {fbvElement type="radio" id="deiaReportDetailed" name="contextReportType" value="contextDetailed" label="plugins.generic.deiaSurvey.report.contextReport.detailed"}
                         {/fbvFormSection}
-                        {fbvFormSection list=true description="plugins.generic.deiaSurvey.report.contextReport.detailedDescription"}
+                        <p>{translate key="plugins.generic.deiaSurvey.report.contextReport.detailedDescription"}</p>
+                        {fbvFormSection list=true}
                             {fbvElement type="checkbox" id="deiaReportIncludeFreeText" name="includeFreeText" value="1" label="plugins.generic.deiaSurvey.report.contextReport.includeFreeText"}
                         {/fbvFormSection}
                         {fbvFormSection class="formButtons"}
@@ -34,11 +36,15 @@
                 {/if}
 
                 {if $userIsSiteAdmin}
-                    {fbvFormArea id="siteReportSection" title="plugins.generic.deiaSurvey.report.siteReport"}
-                        {fbvFormSection description="plugins.generic.deiaSurvey.report.siteReport.description"}
-                            {fbvElement type="submit" id="deiaGenerateSiteReport" name="reportType" value="site" label="plugins.generic.deiaSurvey.report.generateReport.site"}
-                        {/fbvFormSection}
-                    {/fbvFormArea}
+                    <div id="siteReportSection">
+                        <h3>{translate key="plugins.generic.deiaSurvey.report.siteReport"}</h3>
+                        <p>{translate key="plugins.generic.deiaSurvey.report.siteReport.description"}</p>
+                        <div class="formButtons">
+                            <button class="pkp_button" type="submit" id="deiaGenerateSiteReport" name="reportType" value="site">
+                                {translate key="plugins.generic.deiaSurvey.report.generateReport.site"}
+                            </button>
+                        </div>
+                    </div>
                 {/if}
             </form>
         {else}
