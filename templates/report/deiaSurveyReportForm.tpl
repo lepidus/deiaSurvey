@@ -7,63 +7,42 @@
 
 {block name="page"}
     <h1 class="app__pageHeading">
-		{translate key="plugins.generic.deiaSurvey.report.displayName"}
-	</h1>
+        {translate key="plugins.generic.deiaSurvey.report.displayName"}
+    </h1>
     <div class="app__contentPanel">
-    {if !$canExportContextReport && !$userIsSiteAdmin}
-        <p>{translate key="user.authorization.accessDenied"}</p>
-    {/if}
-    <form id="scieloSubmissionsReportForm" method="post" action="">
-        {csrf}
-        {if $userIsSiteAdmin && $canExportContextReport}
-            <p>
-                {translate key="plugins.generic.deiaSurvey.report.select"}
-            </p>
-        {/if}
+        {if $canExportContextReport || $userIsSiteAdmin}
+            <form class="pkp_form" id="scieloSubmissionsReportForm" method="post" action="">
+                {csrf}
+                {if $userIsSiteAdmin && $canExportContextReport}
+                    <p>{translate key="plugins.generic.deiaSurvey.report.select"}</p>
+                {/if}
+                {include file="common/formErrors.tpl"}
 
-        {include file="common/formErrors.tpl"}
+                {if $canExportContextReport}
+                    {fbvFormArea id="contextReportSection" title="plugins.generic.deiaSurvey.report.contextReport.{$application}"}
+                        {fbvFormSection list=true description="plugins.generic.deiaSurvey.report.contextReport.description"}
+                            {fbvElement type="radio" id="deiaReportSummary" name="contextReportType" value="context" checked=true label="plugins.generic.deiaSurvey.report.contextReport.summary"}
+                            {fbvElement type="radio" id="deiaReportDetailed" name="contextReportType" value="contextDetailed" label="plugins.generic.deiaSurvey.report.contextReport.detailed"}
+                        {/fbvFormSection}
+                        {fbvFormSection list=true description="plugins.generic.deiaSurvey.report.contextReport.detailedDescription"}
+                            {fbvElement type="checkbox" id="deiaReportIncludeFreeText" name="includeFreeText" value="1" label="plugins.generic.deiaSurvey.report.contextReport.includeFreeText"}
+                        {/fbvFormSection}
+                        {fbvFormSection class="formButtons"}
+                            {fbvElement type="submit" id="deiaGenerateContextReport" name="reportType" value="context" label="plugins.generic.deiaSurvey.report.generateReport.context.{$application}"}
+                        {/fbvFormSection}
+                    {/fbvFormArea}
+                {/if}
 
-        {if $canExportContextReport}
-            <div id="contextReportSection">
-                <h3>{translate key="plugins.generic.deiaSurvey.report.contextReport.{$application}"}</h3>
-                <p>{translate key="plugins.generic.deiaSurvey.report.contextReport.description"}</p>
-                <label>
-                    <input type="radio" name="contextReportType" value="context" checked>
-                    {translate key="plugins.generic.deiaSurvey.report.contextReport.summary"}
-                </label>
-                <label>
-                    <input type="radio" name="contextReportType" value="contextDetailed">
-                    {translate key="plugins.generic.deiaSurvey.report.contextReport.detailed"}
-                </label>
-                <p>{translate key="plugins.generic.deiaSurvey.report.contextReport.detailedDescription"}</p>
-                <label>
-                    <input type="checkbox" name="includeFreeText" value="1">
-                    {translate key="plugins.generic.deiaSurvey.report.contextReport.includeFreeText"}
-                </label>
-                <div id="actionsButton">
-                    <button class="pkp_button submitFormButton" type="submit" name="reportType" value="context">
-                        {translate key="plugins.generic.deiaSurvey.report.generateReport.context.{$application}"}
-                    </button>
-                </div>
-            </div>
+                {if $userIsSiteAdmin}
+                    {fbvFormArea id="siteReportSection" title="plugins.generic.deiaSurvey.report.siteReport"}
+                        {fbvFormSection description="plugins.generic.deiaSurvey.report.siteReport.description"}
+                            {fbvElement type="submit" id="deiaGenerateSiteReport" name="reportType" value="site" label="plugins.generic.deiaSurvey.report.generateReport.site"}
+                        {/fbvFormSection}
+                    {/fbvFormArea}
+                {/if}
+            </form>
+        {else}
+            <p>{translate key="user.authorization.accessDenied"}</p>
         {/if}
-
-        {if $userIsSiteAdmin}
-            <div id="siteReportSection">
-                <h3>{translate key="plugins.generic.deiaSurvey.report.siteReport"}</h3>
-                <p>{translate key="plugins.generic.deiaSurvey.report.siteReport.description"}</p>
-                <div id="actionsButton">
-                    <button
-                        class="pkp_button submitFormButton"
-                        type="submit"
-                        name="reportType"
-                        value="site"
-                    >
-                        {translate key="plugins.generic.deiaSurvey.report.generateReport.site"}
-                    </button>
-                </div>
-            </div>
-        {/if}
-    </form>
     </div>
 {/block}
