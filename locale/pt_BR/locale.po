@@ -255,6 +255,18 @@ msgstr "Relatório do Servidor de Preprints"
 msgid "plugins.generic.deiaSurvey.report.contextReport.description"
 msgstr "Este relatório mostra quantas vezes cada opção foi selecionada e quantas respostas de texto foram preenchidas por pergunta nos blocos ativos deste contexto."
 
+msgid "plugins.generic.deiaSurvey.report.contextReport.summary"
+msgstr "Contagens agregadas"
+
+msgid "plugins.generic.deiaSurvey.report.contextReport.detailed"
+msgstr "Respostas detalhadas"
+
+msgid "plugins.generic.deiaSurvey.report.contextReport.includeFreeText"
+msgstr "Incluir respostas a perguntas abertas no relatório detalhado"
+
+msgid "plugins.generic.deiaSurvey.report.contextReport.detailedDescription"
+msgstr "O relatório detalhado contém uma linha por respondente e omite identificadores diretos. Combinações de respostas e texto livre podem identificar respondentes."
+
 msgid "plugins.generic.deiaSurvey.report.siteReport"
 msgstr "Relatório do Site"
 

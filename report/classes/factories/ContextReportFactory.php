@@ -4,12 +4,16 @@ namespace APP\plugins\generic\deiaSurvey\report\classes\factories;
 
 use APP\plugins\generic\deiaSurvey\classes\facades\Repo;
 use APP\plugins\generic\deiaSurvey\report\classes\ContextReport;
+use APP\plugins\generic\deiaSurvey\report\classes\DetailedContextReport;
 
 class ContextReportFactory
 {
-    public function createContextReport(int $contextId): ContextReport
+    /**
+     * @return ContextReport|DetailedContextReport
+     */
+    public function createContextReport(int $contextId, bool $detailed = false, bool $includeFreeText = false)
     {
-        $report = new ContextReport();
+        $report = $detailed ? new DetailedContextReport($includeFreeText) : new ContextReport();
 
         $questionBlocks = Repo::deiaQuestionBlock()->getCollector()
             ->filterByContextIds([$contextId])
