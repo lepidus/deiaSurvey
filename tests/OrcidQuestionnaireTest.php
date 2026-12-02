@@ -67,6 +67,7 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
 
         $this->request = $this->getMockBuilder(Request::class)->onlyMethods([
             'getContext', 'getUserVar', 'getQueryArray', 'getSession', 'redirect', 'redirectUrl', 'getDispatcher',
+            'getRequestedOp', 'getUser', 'getServerHost',
         ])->getMock();
         $this->request->setRouter($router);
         $this->request->method('getDispatcher')->willReturn($dispatcher);
@@ -74,6 +75,12 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         $this->request->method('getSession')->willReturn($this->session);
         $this->request->method('getUserVar')->willReturnCallback(fn ($name) => $this->input[$name] ?? null);
         $this->request->method('getQueryArray')->willReturnCallback(fn () => $this->input);
+        $this->request->method('getRequestedOp')->willReturnCallback(
+            fn () => isset($this->input['state']) ? 'orcidVerify' : 'index'
+        );
+        $this->request->method('getUser')->willReturn(null);
+        $allowedHosts = json_decode((string) \Config::getVar('general', 'allowed_hosts'), true);
+        $this->request->method('getServerHost')->willReturn($allowedHosts[0] ?? 'localhost');
         Registry::set('request', $this->request);
         $this->handler = $this->getMockBuilder(QuestionnaireHandler::class)
             ->onlyMethods(['createOrcidClient'])->getMock();
@@ -140,45 +147,47 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         }
     }
 
-    public function testStateCannotBeUsedForAnotherAuthor(): void
+    public function testCallbackRejectsTokenRotatedAfterAuthorization(): void
     {
         $this->startOAuth();
-        $publicationId = \Services::get('author')->get($this->authorId)->getData('publicationId');
-        $otherId = DB::table('authors')->insertGetId([
-            'email' => 'other@example.org', 'publication_id' => $publicationId,
-        ]);
-        \Services::get('author')->edit(\Services::get('author')->get($otherId), ['deiaToken' => hash('sha256', $this->token), 'deiaTokenExpiresAt' => Carbon::now()->addDay()->timestamp, 'deiaTokenEmail' => 'other@example.org'], \Application::get()->getRequest());
-        $this->input['authorId'] = $otherId;
+        (new QuestionnaireTokenService())->create(\Services::get('author')->get($this->authorId));
+
         $this->assertCallbackDoesNotContactOrcid();
-        self::assertNull(\Services::get('author')->get($otherId)->getData('deiaOrcid'));
     }
 
-    public function testStateCannotBeUsedWithAnotherTokenOrContext(): void
+    public function testStateIsBoundToItsContextAndConsumedOnce(): void
     {
         $this->startOAuth();
-        $client = new OrcidClient(new DeiaSurveyPlugin(), $this->createTestContext());
-        self::assertFalse($client->consumeOAuthState($this->input['state'], $this->authorId, 'another-token'));
-        self::assertFalse($client->consumeOAuthState($this->input['state'], $this->authorId, $this->token));
-        $this->startOAuthWithoutRedirect();
         $otherContextClient = new OrcidClient(new DeiaSurveyPlugin(), $this->createTestContext() + 100000);
-        self::assertFalse($otherContextClient->consumeOAuthState(
-            $this->input['state'],
-            $this->authorId,
-            $this->token
-        ));
+        self::assertNull($otherContextClient->consumeOAuthState($this->input['state']));
+
+        $client = new OrcidClient(new DeiaSurveyPlugin(), $this->createTestContext());
+        self::assertSame(
+            ['authorId' => $this->authorId, 'authorToken' => $this->token],
+            $client->consumeOAuthState($this->input['state'])
+        );
+        self::assertNull($client->consumeOAuthState($this->input['state']));
     }
 
     public function testValidCallbackLinksOrcidOnceAndUsesTheSameRedirectUri(): void
     {
         $url = $this->startOAuth();
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
+        $args = [];
+        self::assertTrue($this->handler->authorize($this->request, $args, []));
         $client = $this->createMock(Client::class);
         $client->expects(self::once())->method('request')
             ->with('POST', self::anything(), self::callback(
                 fn ($options) => $options['form_params']['redirect_uri'] === $query['redirect_uri']
             ))->willReturn(new Response(200, [], json_encode(['orcid' => '0000-0002-1825-0097'])));
         $this->httpClient = $client;
-        $this->request->expects(self::once())->method('redirect');
+        $this->request->expects(self::once())->method('redirect')->with(
+            null,
+            null,
+            'index',
+            null,
+            ['authorId' => $this->authorId, 'authorToken' => $this->token]
+        );
 
         $this->handler->orcidVerify([], $this->request);
         $this->handler->orcidVerify([], $this->request);
@@ -272,16 +281,14 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         $this->handler->orcidAuthorize([], $this->request);
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $query['state']);
+        self::assertStringNotContainsString('authorId', $query['redirect_uri']);
+        self::assertStringNotContainsString('authorToken', $query['redirect_uri']);
+        self::assertStringNotContainsString($this->token, $query['redirect_uri']);
+        $pending = $this->session->getSessionVar('deiaOrcidOAuth');
+        self::assertStringNotContainsString($this->token, serialize($pending));
+        self::assertArrayHasKey('encryptedAuthorToken', $pending);
+        unset($this->input['authorId'], $this->input['authorToken']);
         $this->input['state'] = $query['state'];
         return $url;
-    }
-
-    private function startOAuthWithoutRedirect(): void
-    {
-        $url = (new OrcidClient(new DeiaSurveyPlugin(), $this->createTestContext()))->buildOAuthUrl([
-            'authorId' => $this->authorId, 'authorToken' => $this->token,
-        ]);
-        parse_str(parse_url($url, PHP_URL_QUERY), $query);
-        $this->input['state'] = $query['state'];
     }
 }

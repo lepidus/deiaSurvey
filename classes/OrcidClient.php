@@ -48,9 +48,7 @@ class OrcidClient
             'code' => $code
         ];
 
-        if ($redirectParams) {
-            $requestData['redirect_uri'] = $this->redirectUrl($redirectParams, $page, $op);
-        }
+        $requestData['redirect_uri'] = $this->redirectUrl($redirectParams, $page, $op);
 
         $response = $httpClient->request(
             'POST',
@@ -79,21 +77,15 @@ class OrcidClient
             $scope = self::ORCID_API_SCOPE_PUBLIC;
         }
 
-        $redirectUrl = $request->getDispatcher()->url(
-            $request,
-            ROUTE_PAGE,
-            null,
-            $page,
-            $op,
-            null,
-            $redirectParams
-        );
+        $redirectUrl = $this->redirectUrl($redirectParams, $page, $op);
 
         if ($state === null && $page === 'deiaQuestionnaire') {
             $state = bin2hex(random_bytes(32));
             $request->getSession()->setSessionVar(self::OAUTH_SESSION_KEY, [
-                'stateHash' => hash('sha256', $state), 'authorId' => (int) $redirectParams['authorId'],
-                'tokenHash' => hash('sha256', $redirectParams['authorToken']), 'contextId' => $this->contextId,
+                'stateHash' => hash('sha256', $state),
+                'authorId' => (int) $redirectParams['authorId'],
+                'encryptedAuthorToken' => (new DataEncryption())->encryptString($redirectParams['authorToken']),
+                'contextId' => $this->contextId,
                 'expiresAt' => \Carbon\Carbon::now()->addMinutes(10)->timestamp,
             ]);
         }
@@ -108,23 +100,40 @@ class OrcidClient
         );
     }
 
-    public function consumeOAuthState($state, int $authorId, string $authorToken): bool
+    public function consumeOAuthState($state): ?array
     {
+        if (!is_string($state) || !preg_match('/^[a-f0-9]{64}$/D', $state)) {
+            return null;
+        }
+
         $session = \Application::get()->getRequest()->getSession();
         $pending = $session->getSessionVar(self::OAUTH_SESSION_KEY);
+        if (!is_array($pending)
+            || ($pending['contextId'] ?? null) !== $this->contextId
+            || !isset($pending['stateHash'], $pending['authorId'], $pending['encryptedAuthorToken'])
+            || !hash_equals($pending['stateHash'], hash('sha256', $state))) {
+            return null;
+        }
+
         $session->unsetSessionVar(self::OAUTH_SESSION_KEY);
-        return is_string($state) && is_array($pending)
-            && ($pending['authorId'] ?? null) === $authorId
-            && ($pending['contextId'] ?? null) === $this->contextId
-            && ($pending['expiresAt'] ?? 0) > \Carbon\Carbon::now()->timestamp
-            && hash_equals($pending['tokenHash'], hash('sha256', $authorToken))
-            && hash_equals($pending['stateHash'], hash('sha256', $state));
+        if (($pending['expiresAt'] ?? 0) <= \Carbon\Carbon::now()->timestamp) {
+            return null;
+        }
+
+        try {
+            $authorToken = (new DataEncryption())->decryptString($pending['encryptedAuthorToken']);
+        } catch (\Exception $exception) {
+            return null;
+        }
+
+        return ['authorId' => $pending['authorId'], 'authorToken' => $authorToken];
     }
 
     private function redirectUrl(array $params, string $page, string $op): string
     {
         $request = \Application::get()->getRequest();
-        return $request->getDispatcher()->url($request, ROUTE_PAGE, null, $page, $op, null, $params);
+        $callbackParams = $page === 'deiaQuestionnaire' ? [] : $params;
+        return $request->getDispatcher()->url($request, ROUTE_PAGE, null, $page, $op, null, $callbackParams);
     }
 
     private function isMemberApiEnabled()
