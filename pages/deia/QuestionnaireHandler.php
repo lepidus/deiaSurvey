@@ -113,6 +113,12 @@ class QuestionnaireHandler extends Handler
 
     public function authorize($request, &$args, $roleAssignments)
     {
+        if ($request->getRequestedOp() === 'orcidVerify') {
+            $state = $request->getUserVar('state');
+            return is_string($state) && $state !== '' && $request->getContext()
+                && parent::authorize($request, $args, $roleAssignments);
+        }
+
         $queryParams = $request->getQueryArray();
 
         if (empty($queryParams) or !isset($queryParams['authorId']) or !isset($queryParams['authorToken'])) {
@@ -331,18 +337,23 @@ class QuestionnaireHandler extends Handler
 
     public function orcidVerify($args, $request)
     {
-        $author = Repo::author()->get($request->getUserVar('authorId'));
+        $context = $request->getContext();
+        if (!$context) {
+            return false;
+        }
+
         $plugin = PluginRegistry::getPlugin('generic', 'deiasurveyplugin');
         $templateMgr = TemplateManager::getManager($request);
-        $contextId = $request->getContext()->getId();
+        $contextId = $context->getId();
 
         $this->addQuestionnairePageStyleSheet($plugin, $request, $templateMgr);
 
-        $authorToken = $request->getUserVar('authorToken');
         $orcidClient = new OrcidClient($plugin, $contextId);
+        $pending = $orcidClient->consumeOAuthState($request->getUserVar('state'));
+        $author = $pending ? Repo::author()->get($pending['authorId']) : null;
+        $authorToken = $pending['authorToken'] ?? null;
         if (!$this->authorTokenIsValid($author, $authorToken)
-            || !$this->authorBelongsToContext($author, $contextId)
-            || !$orcidClient->consumeOAuthState($request->getUserVar('state'), $author->getId(), $authorToken)) {
+            || !$this->authorBelongsToContext($author, $contextId)) {
             $templateMgr->assign('messageToDisplay', __('plugins.generic.deiaSurvey.questionnairePage.accessDenied'));
             return $templateMgr->display($plugin->getTemplateResource('questionnairePage/displayMessage.tpl'));
         }
@@ -357,9 +368,7 @@ class QuestionnaireHandler extends Handler
             if (!is_string($code) || $code === '') {
                 return false;
             }
-            $authorOrcid = $orcidClient->requestOrcid($code, [
-                'authorId' => $author->getId(), 'authorToken' => $authorToken,
-            ]);
+            $authorOrcid = $orcidClient->requestOrcid($code);
         } catch (\GuzzleHttp\Exception\RequestException $exception) {
             $templateMgr->assign('messageToDisplay', __('plugins.generic.deiaSurvey.questionnairePage.orcidAuthError'));
             return $templateMgr->display($plugin->getTemplateResource('questionnairePage/displayMessage.tpl'));
@@ -401,7 +410,7 @@ class QuestionnaireHandler extends Handler
             return $templateMgr->display($plugin->getTemplateResource('questionnairePage/displayMessage.tpl'));
         }
 
-        $request->redirect(null, null, 'index', null, ['authorId' => $author->getId(), 'authorToken' => $request->getUserVar('authorToken')]);
+        $request->redirect(null, null, 'index', null, ['authorId' => $author->getId(), 'authorToken' => $authorToken]);
     }
 
     /**
