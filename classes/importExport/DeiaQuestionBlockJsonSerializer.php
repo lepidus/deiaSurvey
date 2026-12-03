@@ -77,10 +77,7 @@ class DeiaQuestionBlockJsonSerializer
     private function serializeTextualData($textualData): array
     {
         if (is_array($textualData)) {
-            return array_map(
-                fn ($value): string => $this->translateIfKey((string) $value),
-                $textualData
-            );
+            return array_map('strval', $textualData);
         }
 
         return [
