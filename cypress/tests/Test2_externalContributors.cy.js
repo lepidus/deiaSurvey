@@ -90,17 +90,15 @@ function newSubmission(data) {
 	// === Submission Step 2 ===
     if (Cypress.env('contextTitles').en_US == 'Public Knowledge Preprint Server') {
         data.files.forEach(file => {
-			cy.get('a:contains("Add galley")').click();
-			cy.waitJQuery();
-			cy.get('div.pkp_modal_panel').then($modalDiv => {
-				cy.waitJQuery();
-				if ($modalDiv.find('div.header:contains("Create New Galley")').length) {
-					cy.get('div.pkp_modal_panel input[id^="label-"]').type('PDF', {delay: 0});
-					cy.get('div.pkp_modal_panel button:contains("Save")').click();
-					cy.waitJQuery();
-				}
+			cy.contains('a', 'Add galley').click();
+			// The native modal takes focus after its opening animation.
+			cy.get('.pkp_modal.is_visible').should('have.focus').within(() => {
+				cy.contains('.header', 'Create New Galley').should('be.visible');
+				cy.get('input[id^="label-"]').type('PDF', {delay: 0});
+				cy.get('input[id^="label-"]').should('have.value', 'PDF');
+				cy.contains('button', 'Save').click();
 			});
-			cy.get('select[id=genreId]').select(file.genre);
+			cy.get('select[id=genreId]:visible').select(file.genre);
 			cy.fixture(file.file, 'base64').then(fileContent => {
 				cy.get('input[type=file]').upload(
 					{fileContent, 'fileName': file.fileName, 'mimeType': 'application/pdf', 'encoding': 'base64'}
