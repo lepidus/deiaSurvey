@@ -2,15 +2,14 @@
 
 namespace APP\plugins\generic\deiaSurvey\tests\controllers;
 
+use PKPTestCase;
+use TabHandler;
+
 require_once(dirname(__DIR__, 2) . '/autoload.php');
 import('lib.pkp.tests.PKPTestCase');
 import('classes.handler.Handler');
 import('lib.pkp.classes.core.JSONMessage');
-
-use \PKPTestCase;
 require_once(dirname(__DIR__, 2) . "/classes/controllers/TabHandler.inc.php");
-
-use \TabHandler;
 
 class TabHandlerTest extends PKPTestCase
 {
