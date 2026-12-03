@@ -138,7 +138,8 @@ class DeiaSurveyPlugin extends GenericPlugin
         ];
         $schema->properties->{'deiaOrcid'} = (object) [
             'type' => 'string',
-            'apiSummary' => true,
+            'apiSummary' => false,
+            'writeOnly' => true,
             'validation' => ['nullable'],
         ];
         $schema->properties->{'deiaTokenExpiresAt'} = (object) [
