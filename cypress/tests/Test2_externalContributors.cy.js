@@ -115,6 +115,8 @@ describe('DEIA Survey - External contributors data collecting', function() {
     let secondSubmissionData;
 
     it('Associates external responses only after the registered author confirms the email', function () {
+        const questionnaireLink = '.text-view a[href*="/deiaQuestionnaire?"]';
+
         firstSubmissionData = {
             title: "Test scenarios to automobile vehicles",
 			abstract: 'Description of test scenarios for cars, motorcycles and other vehicles',
@@ -183,12 +185,11 @@ describe('DEIA Survey - External contributors data collecting', function() {
         cy.get('#nav-tab button:contains("Text")').click();
 
         cy.contains('In order to improve our publication, we collect DEIA (Diversity, Equity, Inclusion, and Accessibility) data from the authors of our submissions through an online questionnaire');
-        cy.contains('If you do not wish to register, we recommend that you access the following address:');
         cy.contains("If you don't have an ORCID record, you can fill in the questionnaire at the following address:");
-        cy.get('.text-view').within(() => {
-            cy.get('a').eq(0).should('have.attr', 'href').then((href) => {
-                cy.visit(href);
-            });
+        cy.get('.text-view').should('not.contain.text', 'DEIA Survey with ORCID');
+        cy.get('.text-view a[href*="/deiaQuestionnaire/orcidAuthorize"]').should('not.exist');
+        cy.get(questionnaireLink).should('have.length', 1).and('have.attr', 'href').then((href) => {
+            cy.visit(href, {log: false});
         });
 
         cy.assertDefaultQuestionsDisplay('questionnairePage', 'susy.almeida@outlook.com');
@@ -205,10 +206,8 @@ describe('DEIA Survey - External contributors data collecting', function() {
         cy.get('b:contains("Request for DEIA data collection")').click();
 
         cy.get('#nav-tab button:contains("Text")').click();
-        cy.get('.text-view').within(() => {
-            cy.get('a').eq(0).should('have.attr', 'href').then((href) => {
-                cy.visit(href);
-            });
+        cy.get(questionnaireLink).should('have.attr', 'href').then((href) => {
+            cy.visit(href, {log: false});
         });
 
         answerDefaultQuestions();
@@ -248,10 +247,8 @@ describe('DEIA Survey - External contributors data collecting', function() {
         cy.get('b:contains("Request for DEIA data collection")').click();
 
         cy.get('#nav-tab button:contains("Text")').click();
-        cy.get('.text-view').within(() => {
-            cy.get('a').eq(0).should('have.attr', 'href').then((href) => {
-                cy.visit(href);
-            });
+        cy.get(questionnaireLink).should('have.attr', 'href').then((href) => {
+            cy.visit(href, {log: false});
         });
 
         cy.contains('a', 'Delete my data').click();
@@ -289,10 +286,8 @@ describe('DEIA Survey - External contributors data collecting', function() {
         cy.get('b:contains("Request for DEIA data collection")').eq(0).click();
 
         cy.get('#nav-tab button:contains("Text")').click();
-        cy.get('.text-view').within(() => {
-            cy.get('a').eq(0).should('have.attr', 'href').then((href) => {
-                cy.visit(href);
-            });
+        cy.get(questionnaireLink).should('have.attr', 'href').then((href) => {
+            cy.visit(href, {log: false});
         });
 
         answerDefaultQuestions();
