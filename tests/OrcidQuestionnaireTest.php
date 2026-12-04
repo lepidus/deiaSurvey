@@ -17,6 +17,8 @@ use APP\plugins\generic\deiaSurvey\tests\helpers\QuestionnaireSecurityTestCase;
 use APP\template\TemplateManager;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request as HttpRequest;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -83,6 +85,24 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         $this->request->method('getServerHost')->willReturn($allowedHosts[0] ?? 'localhost');
         Registry::set('request', $this->request);
         $this->input = ['authorId' => $this->authorId, 'authorToken' => $this->token, 'code' => 'oauth-code'];
+    }
+
+    public function testConnectionFailureDisplaysTheOrcidError(): void
+    {
+        $this->startOAuth();
+        $client = $this->createMock(Client::class);
+        $client->expects(self::once())->method('request')->willThrowException(
+            new ConnectException('Connection failed', new HttpRequest('POST', 'https://sandbox.orcid.org/'))
+        );
+        Registry::set(self::MOCKED_GUZZLE_CLIENT_NAME, $client);
+        Registry::get('templateManager')->expects(self::once())->method('assign')->with(
+            'messageToDisplay',
+            __('plugins.generic.deiaSurvey.questionnairePage.orcidAuthError')
+        );
+
+        (new QuestionnaireHandler())->orcidVerify([], $this->request);
+
+        self::assertNull(Repo::author()->get($this->authorId)->getData('deiaOrcid'));
     }
 
     public function testCallbackRejectsWrongTokenBeforeContactingOrcid(): void
@@ -374,7 +394,9 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
     {
         $url = '';
         $this->request->expects(self::once())->method('redirectUrl')
-            ->willReturnCallback(function ($value) use (&$url) { $url = $value; });
+            ->willReturnCallback(function ($value) use (&$url) {
+                $url = $value;
+            });
         (new QuestionnaireHandler())->orcidAuthorize([], $this->request);
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $query['state']);
