@@ -15,7 +15,7 @@ class ReencryptResponsesWithAppKeyMigrationTest extends DatabaseTestCase
     use TestHelperTrait;
 
     private const LEGACY_SECRET = 'legacy-secret';
-    private const LEGACY_SECRET_SETTING = 'api_key_' . 'secret';
+    private const LEGACY_SECRET_SETTING = 'api_key_secret';
 
     protected function setUp(): void
     {

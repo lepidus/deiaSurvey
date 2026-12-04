@@ -13,7 +13,8 @@ class ReencryptResponsesWithAppKeyMigration extends Migration
 {
     private const LEGACY_ENCRYPTION_CIPHER = 'aes-256-cbc';
     private const LEGACY_BASE64_PREFIX = 'base64:';
-    private const LEGACY_SECRET_SETTING = 'api_key_' . 'secret';
+    // Name of the configuration setting used before PKP 3.5, not the secret value.
+    private const LEGACY_SECRET_SETTING = 'api_key_secret';
 
     public function up(): void
     {
