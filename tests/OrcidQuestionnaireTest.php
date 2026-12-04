@@ -333,6 +333,45 @@ class OrcidQuestionnaireTest extends DatabaseTestCase
         }
     }
 
+    public function testInvitationOmitsTheOrcidLinkWhenOrcidIsNotConfigured(): void
+    {
+        DB::table('journal_settings')
+            ->where('journal_id', $this->request->getContext()->getId())
+            ->where('setting_name', OrcidManager::ENABLED)
+            ->update(['setting_value' => '0']);
+        $mailer = Mail::getFacadeRoot();
+        Mail::fake();
+        try {
+            $author = Repo::author()->get($this->authorId);
+            $publication = Repo::publication()->get($author->getData('publicationId'));
+            $submissionId = $publication->getData('submissionId');
+            DB::table('submissions')->where('submission_id', $submissionId)
+                ->update(['current_publication_id' => $publication->getId()]);
+            DB::table('deia_question_blocks')->insert([
+                'context_id' => $this->request->getContext()->getId(),
+                'is_active' => 1,
+            ]);
+            DB::table('email_templates_default_data')->updateOrInsert([
+                'email_key' => RequestCollectionContributorData::getEmailTemplateKey(), 'locale' => 'en',
+            ], [
+                'name' => 'Request DEIA data',
+                'subject' => 'Request DEIA data',
+                'body' => '<a href="{$questionnaireUrl}">DEIA Survey</a> '
+                    . '<a href="{$orcidQuestionnaireUrl}">DEIA Survey with ORCID</a>',
+            ]);
+
+            (new DataCollectionEmailSender())->sendRequestDataCollectionEmails($submissionId);
+
+            Mail::assertSent(RequestCollectionContributorData::class, 1);
+            $body = Mail::sent(RequestCollectionContributorData::class)->first()->view;
+            self::assertStringContainsString('href="{$questionnaireUrl}"', $body);
+            self::assertStringNotContainsString('{$orcidQuestionnaireUrl}', $body);
+            self::assertStringNotContainsString('DEIA Survey with ORCID', $body);
+        } finally {
+            Mail::swap($mailer);
+        }
+    }
+
     public function testEmailDeliversMatchingTokensAndStartsOAuthInTheContributorSession(): void
     {
         $mailer = Mail::getFacadeRoot();

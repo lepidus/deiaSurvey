@@ -131,11 +131,35 @@ class DataCollectionEmailSender
             $email->from($context->getData('contactEmail'), $context->getData('contactName'));
             $email->to([['name' => $authorName, 'email' => $authorEmail]]);
             $email->subject($emailTemplate->getLocalizedData('subject'));
-            $email->body($emailTemplate->getLocalizedData('body'));
+            $body = $emailTemplate->getLocalizedData('body', null, $bodyLocale);
+            if ($emailQuestionnaireUrls['orcidQuestionnaireUrl'] === '') {
+                $body = $this->withoutOrcidLink($body ?? '', $bodyLocale);
+            }
+            $email->body($body);
 
             Mail::send($email);
             return true;
         });
+    }
+
+    private function withoutOrcidLink(string $body, ?string $locale): string
+    {
+        // Remove the complete ORCID paragraph from the default template.
+        $default = __('emails.requestCollectionContributorData.body', [], $locale);
+        $paragraphs = preg_split('~(?:<br\s*/?>\s*){2,}~i', $default);
+        foreach ($paragraphs as $paragraph) {
+            if (strpos($paragraph, '{$orcidQuestionnaireUrl}') !== false) {
+                $body = str_replace($paragraph, '', $body);
+                break;
+            }
+        }
+
+        // Saved, customized templates may still have the optional link in their own markup.
+        return preg_replace(
+            '~<a\b[^>]*?\shref\s*=\s*(["\'])\{\\$orcidQuestionnaireUrl\}\1[^>]*>.*?</a>~is',
+            '',
+            $body
+        );
     }
 
     private function getQuestionnaireUrls($request, $author): array
