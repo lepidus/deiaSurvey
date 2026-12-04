@@ -74,7 +74,7 @@ class QuestionnaireHandler extends \Handler
             'privacyUrl' => $this->getPrivacyUrl()
         ]);
 
-        if ($deiaDataService->authorAlreadyAnsweredQuestionnaire($author)) {
+        if ($deiaDataService->authorAlreadyAnsweredQuestionnaire($author, (int) $request->getContext()->getId())) {
             $templateToDisplay = 'questionnairePage/responses.tpl';
             $questions = $deiaDataService->retrieveAllQuestions($context->getId());
             $authorResponses = $deiaDataService->getExternalAuthorResponses($context->getId(), $authorExternalId, $authorExternalType);
@@ -258,7 +258,7 @@ class QuestionnaireHandler extends \Handler
         }
 
         $deiaDataService  = new DeiaDataService();
-        if (!$deiaDataService->authorAlreadyAnsweredQuestionnaire($author)) {
+        if (!$deiaDataService->authorAlreadyAnsweredQuestionnaire($author, (int) $request->getContext()->getId())) {
             $templateMgr->assign('messageToDisplay', __('plugins.generic.deiaSurvey.questionnairePage.onlyWhoAnsweredCanDelete'));
             return $templateMgr->display($plugin->getTemplateResource('questionnairePage/displayMessage.tpl'));
         }

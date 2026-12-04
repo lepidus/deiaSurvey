@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/DeiaSurveyPlugin.php';
 
 use Application;
 use Request;
+use APP\plugins\generic\deiaSurvey\classes\DeiaDataService;
 use APP\plugins\generic\deiaSurvey\classes\OrcidClient;
 use APP\plugins\generic\deiaSurvey\classes\QuestionnaireTokenService;
 use DeiaSurveyPlugin;
@@ -212,6 +213,28 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
             'https://sandbox.orcid.org/0000-0002-1825-0097',
             \Services::get('author')->get($this->authorId)->getData('deiaOrcid')
         );
+    }
+
+    public function testExternalAnswerCountsOnlyInItsOwnContext(): void
+    {
+        DB::table('deia_responses')->insert([
+            'deia_question_id' => $this->createDeiaQuestion(),
+            'external_id' => 'external@example.org',
+            'external_type' => 'email',
+        ]);
+        $author = \Services::get('author')->get($this->authorId);
+        $service = new DeiaDataService();
+
+        self::assertTrue($service->authorAlreadyAnsweredQuestionnaire(
+            $author,
+            $this->request->getContext()->getId()
+        ));
+        $otherContextId = DB::table('journals')->insertGetId([
+            'path' => 'another-deia-journal',
+            'primary_locale' => 'en_US',
+            'enabled' => 1,
+        ], 'journal_id');
+        self::assertFalse($service->authorAlreadyAnsweredQuestionnaire($author, $otherContextId));
     }
 
     public function testCallbackDoesNotLinkOrcidAfterTheAuthorAnsweredByEmail(): void

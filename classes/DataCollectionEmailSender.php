@@ -88,7 +88,7 @@ class DataCollectionEmailSender
             $deiaDataService  = new DeiaDataService();
 
             foreach ($nonRegisteredAuthors as $author) {
-                if (!$deiaDataService->authorAlreadyAnsweredQuestionnaire($author)) {
+                if (!$deiaDataService->authorAlreadyAnsweredQuestionnaire($author, (int) $submission->getContextId())) {
                     $this->sendEmailToAuthor($submission, $author);
                 }
             }
