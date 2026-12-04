@@ -6,7 +6,7 @@
 		{/if}
 	{rdelim});
 </script>
-<link rel="stylesheet" type="text/css" href="/plugins/generic/deiaSurvey/styles/questionsInProfile.css">
+<link rel="stylesheet" type="text/css" href="{$baseUrl|escape}/plugins/generic/deiaSurvey/styles/questionsInProfile.css">
 
 {if $canValidateEmail}
 	<form class="pkp_form pkp_notification" id="deiaEmailValidationForm" method="post" action="{url op="requestEmailValidation"}">
