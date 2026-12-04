@@ -495,3 +495,6 @@ msgstr "Una condición de visualización utiliza esta pregunta u opción de resp
 
 msgid "plugins.generic.deiaSurvey.questionBlocks.questions.invalidConditionOrder"
 msgstr "La pregunta condicional debe aparecer después de la pregunta de la que depende."
+
+msgid "plugins.generic.deiaSurvey.profile.saveFailed"
+msgstr "No se pudo guardar el cuestionario. Revise sus respuestas e inténtelo de nuevo."
