@@ -6,6 +6,9 @@
         class="plugins.generic.deiaSurvey.classes.migrations.RenameDemographicToDeiaMigration"
     />
     <migration
+        class="plugins.generic.deiaSurvey.classes.migrations.RepairPostgresSchemaMigration"
+    />
+    <migration
         class="plugins.generic.deiaSurvey.classes.migrations.LocalizeQuestionsTextsMigration"
     />
     <migration

@@ -20,6 +20,10 @@ class OrcidConfiguration
     {
         $pluginSettingsDao = \DAORegistry::getDAO('PluginSettingsDAO');
 
+        if (!$pluginSettingsDao->getSetting($contextId, $pluginName, 'enabled')) {
+            return null;
+        }
+
         $apiPath = $pluginSettingsDao->getSetting($contextId, $pluginName, $settingsNames[0]);
         if (!is_null($apiPath)) {
             $clientId = $pluginSettingsDao->getSetting($contextId, $pluginName, $settingsNames[1]);

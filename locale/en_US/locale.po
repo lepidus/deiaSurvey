@@ -494,3 +494,6 @@ msgstr "This question or answer option is used by a display condition. Update th
 
 msgid "plugins.generic.deiaSurvey.questionBlocks.questions.invalidConditionOrder"
 msgstr "A conditional question must follow the question it depends on."
+
+msgid "plugins.generic.deiaSurvey.profile.saveFailed"
+msgstr "The survey could not be saved. Check your answers and try again."

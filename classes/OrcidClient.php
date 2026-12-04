@@ -13,8 +13,7 @@ class OrcidClient
     public const ORCID_API_URL_PUBLIC_SANDBOX = 'https://pub.sandbox.orcid.org/';
     public const ORCID_API_URL_MEMBER = 'https://api.orcid.org/';
     public const ORCID_API_URL_MEMBER_SANDBOX = 'https://api.sandbox.orcid.org/';
-    public const ORCID_API_SCOPE_PUBLIC = '/authenticate';
-    public const ORCID_API_SCOPE_MEMBER = '/activities/update';
+    private const ORCID_API_SCOPE = '/authenticate';
 
     private $plugin;
     private $contextId;
@@ -71,12 +70,6 @@ class OrcidClient
 
         $request = \Application::get()->getRequest();
 
-        if ($this->isMemberApiEnabled($this->contextId)) {
-            $scope = self::ORCID_API_SCOPE_MEMBER;
-        } else {
-            $scope = self::ORCID_API_SCOPE_PUBLIC;
-        }
-
         $redirectUrl = $this->redirectUrl($redirectParams, $page, $op);
 
         if ($state === null && $page === 'deiaQuestionnaire') {
@@ -94,7 +87,7 @@ class OrcidClient
             array(
                 'client_id' => $this->orcidConfiguration['clientId'],
                 'response_type' => 'code',
-                'scope' => $scope,
+                'scope' => self::ORCID_API_SCOPE,
                 'redirect_uri' => $redirectUrl,
                 'state' => $state)
         );
@@ -134,12 +127,6 @@ class OrcidClient
         $request = \Application::get()->getRequest();
         $callbackParams = $page === 'deiaQuestionnaire' ? [] : $params;
         return $request->getDispatcher()->url($request, ROUTE_PAGE, null, $page, $op, null, $callbackParams);
-    }
-
-    private function isMemberApiEnabled()
-    {
-        $apiUrl = $this->orcidConfiguration['apiPath'];
-        return ($apiUrl == self::ORCID_API_URL_MEMBER || $apiUrl == self::ORCID_API_URL_MEMBER_SANDBOX);
     }
 
     private function getOauthPath()

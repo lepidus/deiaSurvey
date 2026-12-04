@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/DeiaSurveyPlugin.php';
 
 use Application;
 use Request;
+use APP\plugins\generic\deiaSurvey\classes\DeiaDataService;
 use APP\plugins\generic\deiaSurvey\classes\OrcidClient;
 use APP\plugins\generic\deiaSurvey\classes\QuestionnaireTokenService;
 use DeiaSurveyPlugin;
@@ -44,7 +45,7 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         $dispatcher = Application::get()->getRequest()->getDispatcher();
         $context = Application::getContextDAO()->getById($this->createTestContext());
         $settings = \DAORegistry::getDAO('PluginSettingsDAO');
-        foreach (['orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
+        foreach (['enabled' => true, 'orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
             'orcidClientId' => 'APP-TEST', 'orcidClientSecret' => 'test-secret'] as $name => $value) {
             $settings->updateSetting($context->getId(), 'orcidprofileplugin', $name, $value);
         }
@@ -88,6 +89,22 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
             return new OrcidClient($plugin, $contextId, $this->httpClient);
         });
         $this->input = ['authorId' => $this->authorId, 'authorToken' => $this->token, 'code' => 'oauth-code'];
+    }
+
+    public function testMemberApiRequestsOnlyAuthentication(): void
+    {
+        \DAORegistry::getDAO('PluginSettingsDAO')->updateSetting(
+            $this->request->getContext()->getId(),
+            'orcidprofileplugin',
+            'orcidProfileAPIPath',
+            OrcidClient::ORCID_API_URL_MEMBER_SANDBOX
+        );
+        $plugin = PluginRegistry::getPlugin('generic', 'deiasurveyplugin');
+        $client = new OrcidClient($plugin, $this->request->getContext()->getId());
+        $url = $client->buildOAuthUrl(['authorId' => $this->authorId, 'authorToken' => $this->token]);
+
+        parse_str(parse_url($url, PHP_URL_QUERY), $query);
+        self::assertSame('/authenticate', $query['scope']);
     }
 
     public function testCallbackRejectsWrongTokenBeforeContactingOrcid(): void
@@ -196,6 +213,28 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
             'https://sandbox.orcid.org/0000-0002-1825-0097',
             \Services::get('author')->get($this->authorId)->getData('deiaOrcid')
         );
+    }
+
+    public function testExternalAnswerCountsOnlyInItsOwnContext(): void
+    {
+        DB::table('deia_responses')->insert([
+            'deia_question_id' => $this->createDeiaQuestion(),
+            'external_id' => 'external@example.org',
+            'external_type' => 'email',
+        ]);
+        $author = \Services::get('author')->get($this->authorId);
+        $service = new DeiaDataService();
+
+        self::assertTrue($service->authorAlreadyAnsweredQuestionnaire(
+            $author,
+            $this->request->getContext()->getId()
+        ));
+        $otherContextId = DB::table('journals')->insertGetId([
+            'path' => 'another-deia-journal',
+            'primary_locale' => 'en_US',
+            'enabled' => 1,
+        ], 'journal_id');
+        self::assertFalse($service->authorAlreadyAnsweredQuestionnaire($author, $otherContextId));
     }
 
     public function testCallbackDoesNotLinkOrcidAfterTheAuthorAnsweredByEmail(): void

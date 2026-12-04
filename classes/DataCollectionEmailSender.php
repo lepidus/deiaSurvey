@@ -79,13 +79,16 @@ class DataCollectionEmailSender
     public function sendRequestDataCollectionEmails(int $submissionId)
     {
         $submission = \Services::get('submission')->get($submissionId);
+        if (!$submission || !(new DeiaDataService())->hasActiveQuestionBlocks((int) $submission->getContextId())) {
+            return;
+        }
         $nonRegisteredAuthors = $this->getNonRegisteredAuthors($submission);
 
         if (!empty($nonRegisteredAuthors)) {
             $deiaDataService  = new DeiaDataService();
 
             foreach ($nonRegisteredAuthors as $author) {
-                if (!$deiaDataService->authorAlreadyAnsweredQuestionnaire($author)) {
+                if (!$deiaDataService->authorAlreadyAnsweredQuestionnaire($author, (int) $submission->getContextId())) {
                     $this->sendEmailToAuthor($submission, $author);
                 }
             }
@@ -126,6 +129,9 @@ class DataCollectionEmailSender
             import('lib.pkp.classes.mail.MailTemplate');
             $email = new \MailTemplate('REQUEST_COLLECTION_CONTRIBUTOR_DATA', null, $context, false);
             $urls = $this->getQuestionnaireUrls($request, $author);
+            if ($urls['orcidQuestionnaireUrl'] === '') {
+                $email->setBody($this->withoutOrcidLink($email->getBody() ?? '', \AppLocale::getLocale()));
+            }
             $email->setFrom($context->getData('contactEmail'), $context->getData('contactName'));
             $email->setRecipients([['name' => $author->getFullName(), 'email' => $author->getEmail()]]);
             if (!$email->sendWithParams(array_merge($urls, [
@@ -136,6 +142,26 @@ class DataCollectionEmailSender
             }
             return true;
         });
+    }
+
+    private function withoutOrcidLink(string $body, ?string $locale): string
+    {
+        // Remove the complete ORCID paragraph from the default template.
+        $default = __('emails.requestCollectionContributorData.body', [], $locale);
+        $paragraphs = preg_split('~(?:<br\s*/?>\s*){2,}~i', $default);
+        foreach ($paragraphs as $paragraph) {
+            if (strpos($paragraph, '{$orcidQuestionnaireUrl}') !== false) {
+                $body = str_replace($paragraph, '', $body);
+                break;
+            }
+        }
+
+        // Saved, customized templates may still have the optional link in their own markup.
+        return preg_replace(
+            '~<a\b[^>]*?\shref\s*=\s*(["\'])\{\\$orcidQuestionnaireUrl\}\1[^>]*>.*?</a>~is',
+            '',
+            $body
+        );
     }
 
     private function getQuestionnaireUrls($request, $author): array
