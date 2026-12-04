@@ -435,3 +435,6 @@ msgstr "Uma condição de exibição usa esta pergunta ou opção de resposta. A
 
 msgid "plugins.generic.deiaSurvey.questionBlocks.questions.invalidConditionOrder"
 msgstr "A pergunta condicional deve vir depois da pergunta da qual depende."
+
+msgid "plugins.generic.deiaSurvey.profile.saveFailed"
+msgstr "Não foi possível salvar o questionário. Confira suas respostas e tente novamente."
