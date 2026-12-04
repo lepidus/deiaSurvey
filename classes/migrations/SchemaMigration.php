@@ -5,11 +5,26 @@ namespace APP\plugins\generic\deiaSurvey\classes\migrations;
 use APP\core\Application;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 class SchemaMigration extends Migration
 {
     public function up(): void
+    {
+        $connection = DB::connection();
+        if ($connection->getDriverName() === 'pgsql') {
+            $connection->transaction(function () {
+                $this->createMissingTables();
+                $this->restorePostgresSettingsIndexes();
+            });
+            return;
+        }
+
+        $this->createMissingTables();
+    }
+
+    private function createMissingTables(): void
     {
         $applicationName = Application::get()->getName();
 
@@ -129,7 +144,10 @@ class SchemaMigration extends Migration
                     ->on('deia_response_options')
                     ->onDelete('cascade');
                 $table->index(['deia_response_option_id'], 'deia_response_option_settings_option_id');
-                $table->unique(['deia_response_option_id', 'locale', 'setting_name'], 'deia_response_option_settings_unique');
+                $table->unique(
+                    ['deia_response_option_id', 'locale', 'setting_name'],
+                    'deia_response_option_settings_unique'
+                );
             });
         }
 
@@ -170,6 +188,39 @@ class SchemaMigration extends Migration
                 $table->index(['deia_response_id'], 'deia_response_setting_id');
                 $table->unique(['deia_response_id', 'locale', 'setting_name'], 'deia_response_settings_unique');
             });
+        }
+    }
+
+    private function restorePostgresSettingsIndexes(): void
+    {
+        $connection = DB::connection();
+        if ($connection->getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        // An interrupted CREATE left the settings table and its primary key in place.
+        $settings = [
+            'deia_question_block_settings' => 'deia_question_block_id',
+            'deia_question_settings' => 'deia_question_id',
+            'deia_response_option_settings' => 'deia_response_option_id',
+            'deia_response_settings' => 'deia_response_id',
+        ];
+        $schema = $connection->getSchemaBuilder();
+        foreach ($settings as $tableName => $entityKey) {
+            $existing = $connection->selectOne(
+                'SELECT 1 FROM pg_index
+                  WHERE indrelid = to_regclass(?) AND indisunique AND indisvalid
+                    AND indnatts = 3 AND indpred IS NULL AND indexprs IS NULL
+                    AND pg_get_indexdef(indexrelid, 1, true) = ?
+                    AND pg_get_indexdef(indexrelid, 2, true) = ?
+                    AND pg_get_indexdef(indexrelid, 3, true) = ?',
+                [$tableName, $entityKey, 'locale', 'setting_name']
+            );
+            if (!$existing) {
+                $schema->table($tableName, function (Blueprint $table) use ($tableName, $entityKey) {
+                    $table->unique([$entityKey, 'locale', 'setting_name'], $tableName . '_unique');
+                });
+            }
         }
     }
 }
