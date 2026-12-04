@@ -44,7 +44,7 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         $dispatcher = Application::get()->getRequest()->getDispatcher();
         $context = Application::getContextDAO()->getById($this->createTestContext());
         $settings = \DAORegistry::getDAO('PluginSettingsDAO');
-        foreach (['orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
+        foreach (['enabled' => true, 'orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
             'orcidClientId' => 'APP-TEST', 'orcidClientSecret' => 'test-secret'] as $name => $value) {
             $settings->updateSetting($context->getId(), 'orcidprofileplugin', $name, $value);
         }

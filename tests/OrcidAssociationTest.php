@@ -40,7 +40,7 @@ class OrcidAssociationTest extends EmailAssociationTestCase
             'external_id' => self::ORCID, 'external_type' => 'orcid',
         ]);
         $settings = \DAORegistry::getDAO('PluginSettingsDAO');
-        foreach (['orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
+        foreach (['enabled' => true, 'orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
             'orcidClientId' => 'APP-TEST', 'orcidClientSecret' => 'test-secret'] as $name => $value) {
             $settings->updateSetting($this->context->getId(), 'orcidprofileplugin', $name, $value);
         }
