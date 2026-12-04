@@ -113,6 +113,20 @@ class OrcidQuestionnaireTest extends DatabaseTestCase
         self::assertNull(Repo::author()->get($this->authorId)->getData('deiaOrcid'));
     }
 
+    public function testMemberApiRequestsOnlyAuthentication(): void
+    {
+        DB::table('journal_settings')
+            ->where('journal_id', $this->request->getContext()->getId())
+            ->where('setting_name', OrcidManager::API_TYPE)
+            ->update(['setting_value' => OrcidManager::API_MEMBER_SANDBOX]);
+        $plugin = PluginRegistry::getPlugin('generic', 'deiasurveyplugin');
+        $client = new OrcidClient($plugin, $this->request->getContext()->getId());
+        $url = $client->buildOAuthUrl(['authorId' => $this->authorId, 'authorToken' => $this->token]);
+
+        parse_str(parse_url($url, PHP_URL_QUERY), $query);
+        self::assertSame('/authenticate', $query['scope']);
+    }
+
     public function testCallbackRejectsWrongTokenBeforeContactingOrcid(): void
     {
         $this->input['authorToken'] = 'wrong-token';
