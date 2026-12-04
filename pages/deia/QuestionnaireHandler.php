@@ -369,7 +369,7 @@ class QuestionnaireHandler extends Handler
                 return false;
             }
             $authorOrcid = $orcidClient->requestOrcid($code);
-        } catch (\GuzzleHttp\Exception\RequestException $exception) {
+        } catch (\GuzzleHttp\Exception\GuzzleException $exception) {
             $templateMgr->assign('messageToDisplay', __('plugins.generic.deiaSurvey.questionnairePage.orcidAuthError'));
             return $templateMgr->display($plugin->getTemplateResource('questionnairePage/displayMessage.tpl'));
         }
