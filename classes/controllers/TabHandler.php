@@ -63,14 +63,14 @@ class TabHandler extends Handler
         }
 
         $form = new QuestionsForm($request, $args);
-        if ($form->validate()) {
-            $form->execute();
-            $notificationMgr = new NotificationManager();
-            $notificationMgr->createTrivialNotification($user->getId());
-            return new JSONMessage(true);
+        if (!$form->validate()) {
+            return new JSONMessage(false, __('plugins.generic.deiaSurvey.profile.saveFailed'));
         }
 
-        return new JSONMessage(false);
+        $form->execute();
+        $notificationMgr = new NotificationManager();
+        $notificationMgr->createTrivialNotification($user->getId());
+        return new JSONMessage(true);
     }
 }
 

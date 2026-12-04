@@ -351,21 +351,19 @@ class DeiaDataService
         }
     }
 
-    public function authorAlreadyAnsweredQuestionnaire($author, $authorOrcid = null): bool
+    public function authorAlreadyAnsweredQuestionnaire($author, int $contextId): bool
     {
         $externalId = $author->getData('email');
         $externalType = 'email';
 
-        if (!is_null($authorOrcid)) {
-            $externalId = $authorOrcid;
-            $externalType = 'orcid';
-        } elseif (!is_null($author->getData('deiaOrcid'))) {
+        if ($author->getData('deiaOrcid') !== null) {
             $externalId = $author->getData('deiaOrcid');
             $externalType = 'orcid';
         }
 
         $countAuthorResponses = Repo::deiaResponse()
             ->getCollector()
+            ->filterByContextIds([$contextId])
             ->filterByExternalIds([$externalId])
             ->filterByExternalTypes([$externalType])
             ->getCount();

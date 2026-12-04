@@ -3,6 +3,7 @@
 
 <install version="1.9.1.1">
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\RenameDemographicToDeiaMigration" />
+    <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\RepairPostgresSchemaMigration" />
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\LocalizeQuestionsTextsMigration" />
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\EncryptResponsesMigration" />
 </install>

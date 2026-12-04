@@ -6,6 +6,7 @@ use APP\core\Application;
 use APP\core\Request;
 use APP\facades\Repo;
 use APP\plugins\generic\deiaSurvey\classes\DataCollectionEmailSender;
+use APP\plugins\generic\deiaSurvey\classes\DeiaDataService;
 use APP\plugins\generic\deiaSurvey\classes\mail\mailables\RequestCollectionContributorData;
 use APP\plugins\generic\deiaSurvey\classes\OrcidClient;
 use APP\plugins\generic\deiaSurvey\classes\QuestionnaireTokenService;
@@ -17,6 +18,8 @@ use APP\plugins\generic\deiaSurvey\tests\helpers\QuestionnaireSecurityTestCase;
 use APP\template\TemplateManager;
 use Carbon\Carbon;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request as HttpRequest;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +47,7 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         $dispatcher = Application::get()->getRequest()->getDispatcher();
         $context = Application::getContextDAO()->getById($this->createTestContext());
         $settings = \PKP\db\DAORegistry::getDAO('PluginSettingsDAO');
-        foreach (['orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
+        foreach (['enabled' => true, 'orcidProfileAPIPath' => 'https://pub.sandbox.orcid.org/',
             'orcidClientId' => 'APP-TEST', 'orcidClientSecret' => 'test-secret'] as $name => $value) {
             $settings->updateSetting($context->getId(), 'orcidprofileplugin', $name, $value);
         }
@@ -83,6 +86,40 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         $this->request->method('getServerHost')->willReturn($allowedHosts[0] ?? 'localhost');
         Registry::set('request', $this->request);
         $this->input = ['authorId' => $this->authorId, 'authorToken' => $this->token, 'code' => 'oauth-code'];
+    }
+
+    public function testConnectionFailureDisplaysTheOrcidError(): void
+    {
+        $this->startOAuth();
+        $client = $this->createMock(Client::class);
+        $client->expects(self::once())->method('request')->willThrowException(
+            new ConnectException('Connection failed', new HttpRequest('POST', 'https://sandbox.orcid.org/'))
+        );
+        Registry::set(self::MOCKED_GUZZLE_CLIENT_NAME, $client);
+        Registry::get('templateManager')->expects(self::once())->method('assign')->with(
+            'messageToDisplay',
+            __('plugins.generic.deiaSurvey.questionnairePage.orcidAuthError')
+        );
+
+        (new QuestionnaireHandler())->orcidVerify([], $this->request);
+
+        self::assertNull(Repo::author()->get($this->authorId)->getData('deiaOrcid'));
+    }
+
+    public function testMemberApiRequestsOnlyAuthentication(): void
+    {
+        \PKP\db\DAORegistry::getDAO('PluginSettingsDAO')->updateSetting(
+            $this->request->getContext()->getId(),
+            'orcidprofileplugin',
+            'orcidProfileAPIPath',
+            OrcidClient::ORCID_API_URL_MEMBER_SANDBOX
+        );
+        $plugin = PluginRegistry::getPlugin('generic', 'deiasurveyplugin');
+        $client = new OrcidClient($plugin, $this->request->getContext()->getId());
+        $url = $client->buildOAuthUrl(['authorId' => $this->authorId, 'authorToken' => $this->token]);
+
+        parse_str(parse_url($url, PHP_URL_QUERY), $query);
+        self::assertSame('/authenticate', $query['scope']);
     }
 
     public function testCallbackRejectsWrongTokenBeforeContactingOrcid(): void
@@ -198,6 +235,28 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         );
     }
 
+    public function testExternalAnswerCountsOnlyInItsOwnContext(): void
+    {
+        DB::table('deia_responses')->insert([
+            'deia_question_id' => $this->createDeiaQuestion(),
+            'external_id' => 'external@example.org',
+            'external_type' => 'email',
+        ]);
+        $author = Repo::author()->get($this->authorId);
+        $service = new DeiaDataService();
+
+        self::assertTrue($service->authorAlreadyAnsweredQuestionnaire(
+            $author,
+            $this->request->getContext()->getId()
+        ));
+        $otherContextId = DB::table('journals')->insertGetId([
+            'path' => 'another-deia-journal',
+            'primary_locale' => 'en',
+            'enabled' => 1,
+        ], 'journal_id');
+        self::assertFalse($service->authorAlreadyAnsweredQuestionnaire($author, $otherContextId));
+    }
+
     public function testCallbackDoesNotLinkOrcidAfterTheAuthorAnsweredByEmail(): void
     {
         DB::table('deia_responses')->insert([
@@ -280,10 +339,81 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
         self::assertNull($author->getData('deiaOrcid'));
     }
 
+    public function testInvitationIsSkippedWithoutAnActiveQuestionBlock(): void
+    {
+        $mailer = Mail::getFacadeRoot();
+        Mail::fake();
+        try {
+            $author = Repo::author()->get($this->authorId);
+            $publication = Repo::publication()->get($author->getData('publicationId'));
+            $submissionId = $publication->getData('submissionId');
+            DB::table('submissions')->where('submission_id', $submissionId)
+                ->update(['current_publication_id' => $publication->getId()]);
+            DB::table('email_templates_default_data')->updateOrInsert([
+                'email_key' => RequestCollectionContributorData::getEmailTemplateKey(), 'locale' => 'en',
+            ], ['name' => 'Request DEIA data', 'subject' => 'Request DEIA data', 'body' => '{$questionnaireUrl}']);
+            DB::table('deia_question_blocks')
+                ->where('context_id', $this->request->getContext()->getId())
+                ->update(['is_active' => 0]);
+
+            (new DataCollectionEmailSender())->sendRequestDataCollectionEmails($submissionId);
+
+            Mail::assertNothingSent();
+        } finally {
+            Mail::swap($mailer);
+        }
+    }
+
+    public function testInvitationOmitsTheOrcidLinkWhenOrcidIsNotConfigured(): void
+    {
+        \PKP\db\DAORegistry::getDAO('PluginSettingsDAO')->updateSetting(
+            $this->request->getContext()->getId(),
+            'orcidprofileplugin',
+            'enabled',
+            false,
+            'bool'
+        );
+        $mailer = Mail::getFacadeRoot();
+        Mail::fake();
+        try {
+            $author = Repo::author()->get($this->authorId);
+            $publication = Repo::publication()->get($author->getData('publicationId'));
+            $submissionId = $publication->getData('submissionId');
+            DB::table('submissions')->where('submission_id', $submissionId)
+                ->update(['current_publication_id' => $publication->getId()]);
+            DB::table('deia_question_blocks')->insert([
+                'context_id' => $this->request->getContext()->getId(),
+                'is_active' => 1,
+            ]);
+            DB::table('email_templates_default_data')->updateOrInsert([
+                'email_key' => RequestCollectionContributorData::getEmailTemplateKey(), 'locale' => 'en',
+            ], [
+                'name' => 'Request DEIA data',
+                'subject' => 'Request DEIA data',
+                'body' => '<a href="{$questionnaireUrl}">DEIA Survey</a> '
+                    . '<a href="{$orcidQuestionnaireUrl}">DEIA Survey with ORCID</a>',
+            ]);
+
+            (new DataCollectionEmailSender())->sendRequestDataCollectionEmails($submissionId);
+
+            Mail::assertSent(RequestCollectionContributorData::class, 1);
+            $body = Mail::sent(RequestCollectionContributorData::class)->first()->view;
+            self::assertStringContainsString('href="{$questionnaireUrl}"', $body);
+            self::assertStringNotContainsString('{$orcidQuestionnaireUrl}', $body);
+            self::assertStringNotContainsString('DEIA Survey with ORCID', $body);
+        } finally {
+            Mail::swap($mailer);
+        }
+    }
+
     public function testEmailDeliversMatchingTokensAndStartsOAuthInTheContributorSession(): void
     {
         $mailer = Mail::getFacadeRoot();
         Mail::fake();
+        DB::table('deia_question_blocks')->insert([
+            'context_id' => $this->request->getContext()->getId(),
+            'is_active' => 1,
+        ]);
         try {
             $author = Repo::author()->get($this->authorId);
             Repo::author()->edit($author, ['givenName' => ['en' => 'External'], 'familyName' => ['en' => 'Author']]);
@@ -319,6 +449,10 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
     {
         $mailer = Mail::getFacadeRoot();
         Mail::fake();
+        DB::table('deia_question_blocks')->insert([
+            'context_id' => $this->request->getContext()->getId(),
+            'is_active' => 1,
+        ]);
         $author = Repo::author()->get($this->authorId);
         $publication = Repo::publication()->get($author->getData('publicationId'));
         $submissionId = $publication->getData('submissionId');
@@ -374,7 +508,9 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
     {
         $url = '';
         $this->request->expects(self::once())->method('redirectUrl')
-            ->willReturnCallback(function ($value) use (&$url) { $url = $value; });
+            ->willReturnCallback(function ($value) use (&$url) {
+                $url = $value;
+            });
         (new QuestionnaireHandler())->orcidAuthorize([], $this->request);
         parse_str(parse_url($url, PHP_URL_QUERY), $query);
         self::assertMatchesRegularExpression('/^[a-f0-9]{64}$/D', $query['state']);

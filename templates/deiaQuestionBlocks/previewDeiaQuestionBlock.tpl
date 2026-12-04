@@ -1,4 +1,4 @@
-<link rel="stylesheet" type="text/css" href="/plugins/generic/deiaSurvey/styles/questionsInProfile.css">
+<link rel="stylesheet" type="text/css" href="{$baseUrl|escape}/plugins/generic/deiaSurvey/styles/questionsInProfile.css">
 
 <form class="pkp_form" id="deiaQuestionBlockPreview" method="post" action="#">
 	<h3>{$questionBlock['title']|escape}</h3>

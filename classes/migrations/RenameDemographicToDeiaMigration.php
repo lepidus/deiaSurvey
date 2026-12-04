@@ -132,7 +132,7 @@ class RenameDemographicToDeiaMigration extends Migration
                 $table->index(['deia_question_block_id'], 'deia_question_block_settings_id');
                 $table->unique(
                     ['deia_question_block_id', 'locale', 'setting_name'],
-                    'deia_question_block_settings_pkey'
+                    'deia_question_block_settings_unique'
                 );
             });
         }
@@ -166,6 +166,7 @@ class RenameDemographicToDeiaMigration extends Migration
         }
 
         $contextIds = DB::table('deia_questions')
+            ->whereNull('deia_question_block_id')
             ->select('context_id')
             ->distinct()
             ->pluck('context_id');
@@ -181,18 +182,21 @@ class RenameDemographicToDeiaMigration extends Migration
                     'context_id' => $contextId,
                     'seq' => 1,
                     'is_active' => 1,
-                ]);
+                ], 'deia_question_block_id');
 
                 $this->insertDefaultQuestionBlockSettings($questionBlockId);
             }
 
             $questionsResult = DB::table('deia_questions')
                 ->where('context_id', '=', $contextId)
+                ->whereNull('deia_question_block_id')
                 ->orderBy('deia_question_id', 'asc')
                 ->select(['deia_question_id', 'context_id', 'question_type'])
                 ->get();
 
-            $sequence = 0;
+            $sequence = (float) DB::table('deia_questions')
+                ->where('deia_question_block_id', '=', $questionBlockId)
+                ->max('seq');
             foreach ($questionsResult as $questionRow) {
                 $questionRow = get_object_vars($questionRow);
                 $questionRow['deia_question_block_id'] = $questionBlockId;
@@ -213,6 +217,7 @@ class RenameDemographicToDeiaMigration extends Migration
         }
 
         $questionIds = DB::table('deia_response_options')
+            ->whereNull('seq')
             ->select('deia_question_id')
             ->distinct()
             ->pluck('deia_question_id');
@@ -221,10 +226,13 @@ class RenameDemographicToDeiaMigration extends Migration
         foreach ($questionIds as $questionId) {
             $responseOptionIds = DB::table('deia_response_options')
                 ->where('deia_question_id', '=', $questionId)
+                ->whereNull('seq')
                 ->orderBy('deia_response_option_id', 'asc')
                 ->pluck('deia_response_option_id');
 
-            $sequence = 0;
+            $sequence = (float) DB::table('deia_response_options')
+                ->where('deia_question_id', '=', $questionId)
+                ->max('seq');
             foreach ($responseOptionIds as $responseOptionId) {
                 $updates[] = [
                     'deia_response_option_id' => $responseOptionId,

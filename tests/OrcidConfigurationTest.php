@@ -25,7 +25,7 @@ class OrcidConfigurationTest extends PKPTestCase
     {
         $pluginSettingsToClean = [
             'deiasurveyplugin' => ['orcidAPIPath', 'orcidClientId', 'orcidClientSecret'],
-            'orcidprofileplugin' => ['orcidProfileAPIPath', 'orcidClientId', 'orcidClientSecret']
+            'orcidprofileplugin' => ['enabled', 'orcidProfileAPIPath', 'orcidClientId', 'orcidClientSecret']
         ];
         $pluginSettingsDao = DAORegistry::getDAO('PluginSettingsDAO');
 
@@ -52,6 +52,7 @@ class OrcidConfigurationTest extends PKPTestCase
 
     public function testOrcidConfigurationFromOrcidPlugin(): void
     {
+        $this->insertPluginSettings('orcidprofileplugin', 'enabled', true);
         $this->insertPluginSettings('orcidprofileplugin', 'orcidProfileAPIPath', $this->orcidAPIPath);
         $this->insertPluginSettings('orcidprofileplugin', 'orcidClientId', $this->orcidClientId);
         $this->insertPluginSettings('orcidprofileplugin', 'orcidClientSecret', $this->orcidClientSecret);
@@ -64,6 +65,16 @@ class OrcidConfigurationTest extends PKPTestCase
             'clientSecret' => $this->orcidClientSecret
         ];
         $this->assertEquals($expectedConfiguration, $orcidConfiguration);
+    }
+
+    public function testDisabledPluginDoesNotExposeTheOrcidConfiguration(): void
+    {
+        $this->insertPluginSettings('orcidprofileplugin', 'enabled', false);
+        $this->insertPluginSettings('orcidprofileplugin', 'orcidProfileAPIPath', $this->orcidAPIPath);
+        $this->insertPluginSettings('orcidprofileplugin', 'orcidClientId', $this->orcidClientId);
+        $this->insertPluginSettings('orcidprofileplugin', 'orcidClientSecret', $this->orcidClientSecret);
+
+        self::assertNull($this->orcidConfiguration->getOrcidConfiguration($this->contextId));
     }
 
     public function testIgnoresOrcidConfigurationFromDeiaPlugin(): void
