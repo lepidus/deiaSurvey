@@ -155,6 +155,7 @@ class RenameDemographicToDeiaMigration extends Migration
         }
 
         $contextIds = DB::table('deia_questions')
+            ->whereNull('deia_question_block_id')
             ->select('context_id')
             ->distinct()
             ->pluck('context_id');
@@ -169,17 +170,20 @@ class RenameDemographicToDeiaMigration extends Migration
                     'context_id' => $contextId,
                     'seq' => 1,
                     'is_active' => 1,
-                ]);
+                ], 'deia_question_block_id');
 
                 $this->insertDefaultQuestionBlockSettings($questionBlockId);
             }
 
             $questions = DB::table('deia_questions')
                 ->where('context_id', '=', $contextId)
+                ->whereNull('deia_question_block_id')
                 ->orderBy('deia_question_id', 'asc')
                 ->pluck('deia_question_id');
 
-            $sequence = 0;
+            $sequence = (float) DB::table('deia_questions')
+                ->where('deia_question_block_id', '=', $questionBlockId)
+                ->max('seq');
             foreach ($questions as $questionId) {
                 DB::table('deia_questions')
                     ->where('deia_question_id', '=', $questionId)
@@ -195,6 +199,7 @@ class RenameDemographicToDeiaMigration extends Migration
         }
 
         $questionIds = DB::table('deia_response_options')
+            ->whereNull('seq')
             ->select('deia_question_id')
             ->distinct()
             ->pluck('deia_question_id');
@@ -202,10 +207,13 @@ class RenameDemographicToDeiaMigration extends Migration
         foreach ($questionIds as $questionId) {
             $responseOptionIds = DB::table('deia_response_options')
                 ->where('deia_question_id', '=', $questionId)
+                ->whereNull('seq')
                 ->orderBy('deia_response_option_id', 'asc')
                 ->pluck('deia_response_option_id');
 
-            $sequence = 0;
+            $sequence = (float) DB::table('deia_response_options')
+                ->where('deia_question_id', '=', $questionId)
+                ->max('seq');
             foreach ($responseOptionIds as $responseOptionId) {
                 DB::table('deia_response_options')
                     ->where('deia_response_option_id', '=', $responseOptionId)
