@@ -308,10 +308,39 @@ class OrcidQuestionnaireTest extends DatabaseTestCase
         self::assertNull($author->getData('deiaOrcid'));
     }
 
+    public function testInvitationIsSkippedWithoutAnActiveQuestionBlock(): void
+    {
+        $mailer = Mail::getFacadeRoot();
+        Mail::fake();
+        try {
+            $author = Repo::author()->get($this->authorId);
+            $publication = Repo::publication()->get($author->getData('publicationId'));
+            $submissionId = $publication->getData('submissionId');
+            DB::table('submissions')->where('submission_id', $submissionId)
+                ->update(['current_publication_id' => $publication->getId()]);
+            DB::table('email_templates_default_data')->updateOrInsert([
+                'email_key' => RequestCollectionContributorData::getEmailTemplateKey(), 'locale' => 'en',
+            ], ['name' => 'Request DEIA data', 'subject' => 'Request DEIA data', 'body' => '{$questionnaireUrl}']);
+            DB::table('deia_question_blocks')
+                ->where('context_id', $this->request->getContext()->getId())
+                ->update(['is_active' => 0]);
+
+            (new DataCollectionEmailSender())->sendRequestDataCollectionEmails($submissionId);
+
+            Mail::assertNothingSent();
+        } finally {
+            Mail::swap($mailer);
+        }
+    }
+
     public function testEmailDeliversMatchingTokensAndStartsOAuthInTheContributorSession(): void
     {
         $mailer = Mail::getFacadeRoot();
         Mail::fake();
+        DB::table('deia_question_blocks')->insert([
+            'context_id' => $this->request->getContext()->getId(),
+            'is_active' => 1,
+        ]);
         try {
             $author = Repo::author()->get($this->authorId);
             Repo::author()->edit($author, ['givenName' => ['en' => 'External'], 'familyName' => ['en' => 'Author']]);
@@ -347,6 +376,10 @@ class OrcidQuestionnaireTest extends DatabaseTestCase
     {
         $mailer = Mail::getFacadeRoot();
         Mail::fake();
+        DB::table('deia_question_blocks')->insert([
+            'context_id' => $this->request->getContext()->getId(),
+            'is_active' => 1,
+        ]);
         $author = Repo::author()->get($this->authorId);
         $publication = Repo::publication()->get($author->getData('publicationId'));
         $submissionId = $publication->getData('submissionId');

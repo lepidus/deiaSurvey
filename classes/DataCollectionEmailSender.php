@@ -69,6 +69,10 @@ class DataCollectionEmailSender
     public function sendRequestDataCollectionEmails(int $submissionId)
     {
         $submission = Repo::submission()->get($submissionId);
+        if (!$submission
+            || !(new DeiaDataService())->hasActiveQuestionBlocks((int) $submission->getData('contextId'))) {
+            return;
+        }
         $nonRegisteredAuthors = $this->getNonRegisteredAuthors($submission);
 
         if (!empty($nonRegisteredAuthors)) {
