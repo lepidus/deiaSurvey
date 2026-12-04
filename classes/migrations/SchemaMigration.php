@@ -40,7 +40,7 @@ class SchemaMigration extends Migration
                     ->on('deia_question_blocks')
                     ->onDelete('cascade');
                 $table->index(['deia_question_block_id'], 'deia_question_block_settings_id');
-                $table->unique(['deia_question_block_id', 'locale', 'setting_name'], 'deia_question_block_settings_pkey');
+                $table->unique(['deia_question_block_id', 'locale', 'setting_name'], 'deia_question_block_settings_unique');
             });
         }
 
@@ -80,7 +80,7 @@ class SchemaMigration extends Migration
                     ->on('deia_questions')
                     ->onDelete('cascade');
                 $table->index(['deia_question_id'], 'deia_question_settings_id');
-                $table->unique(['deia_question_id', 'locale', 'setting_name'], 'deia_question_settings_pkey');
+                $table->unique(['deia_question_id', 'locale', 'setting_name'], 'deia_question_settings_unique');
             });
         }
 
@@ -111,7 +111,7 @@ class SchemaMigration extends Migration
                     ->on('deia_response_options')
                     ->onDelete('cascade');
                 $table->index(['deia_response_option_id'], 'deia_response_option_settings_option_id');
-                $table->unique(['deia_response_option_id', 'locale', 'setting_name'], 'deia_response_option_settings_pkey');
+                $table->unique(['deia_response_option_id', 'locale', 'setting_name'], 'deia_response_option_settings_unique');
             });
         }
 
@@ -150,7 +150,7 @@ class SchemaMigration extends Migration
                     ->on('deia_responses')
                     ->onDelete('cascade');
                 $table->index(['deia_response_id'], 'deia_response_setting_id');
-                $table->unique(['deia_response_id', 'locale', 'setting_name'], 'deia_response_settings_pkey');
+                $table->unique(['deia_response_id', 'locale', 'setting_name'], 'deia_response_settings_unique');
             });
         }
     }

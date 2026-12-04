@@ -108,7 +108,7 @@ class RenameDemographicToDeiaMigration extends Migration
                 $table->index(['deia_question_block_id'], 'deia_question_block_settings_id');
                 $table->unique(
                     ['deia_question_block_id', 'locale', 'setting_name'],
-                    'deia_question_block_settings_pkey'
+                    'deia_question_block_settings_unique'
                 );
             });
         }
