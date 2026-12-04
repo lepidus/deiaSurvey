@@ -113,6 +113,10 @@ class RenameDemographicToDeiaMigration extends Migration
             });
         }
 
+        if (!Capsule::schema()->hasTable('deia_questions')) {
+            return;
+        }
+
         if (!Capsule::schema()->hasColumn('deia_questions', 'deia_question_block_id')) {
             Capsule::schema()->table('deia_questions', function (Blueprint $table) {
                 $table->bigInteger('deia_question_block_id')->nullable()->after('context_id');
@@ -125,13 +129,15 @@ class RenameDemographicToDeiaMigration extends Migration
             });
         }
 
-        if (!Capsule::schema()->hasColumn('deia_response_options', 'seq')) {
+        if (Capsule::schema()->hasTable('deia_response_options')
+            && !Capsule::schema()->hasColumn('deia_response_options', 'seq')) {
             Capsule::schema()->table('deia_response_options', function (Blueprint $table) {
                 $table->float('seq', 8, 2)->nullable()->after('deia_question_id');
             });
         }
 
         $contextIds = Capsule::table('deia_questions')
+            ->whereNull('deia_question_block_id')
             ->select('context_id')
             ->distinct()
             ->pluck('context_id');
@@ -142,22 +148,24 @@ class RenameDemographicToDeiaMigration extends Migration
                 ->value('deia_question_block_id');
 
             if (!$questionBlockId) {
-                Capsule::table('deia_question_blocks')->insert([
+                $questionBlockId = Capsule::table('deia_question_blocks')->insertGetId([
                     'context_id' => $contextId,
                     'seq' => 1,
                     'is_active' => 1,
-                ]);
-                $questionBlockId = (int) Capsule::getPdo()->lastInsertId();
+                ], 'deia_question_block_id');
 
                 $this->insertDefaultQuestionBlockSettings($questionBlockId);
             }
 
             $questions = Capsule::table('deia_questions')
                 ->where('context_id', '=', $contextId)
+                ->whereNull('deia_question_block_id')
                 ->orderBy('deia_question_id', 'asc')
                 ->pluck('deia_question_id');
 
-            $sequence = 0;
+            $sequence = (float) Capsule::table('deia_questions')
+                ->where('deia_question_block_id', '=', $questionBlockId)
+                ->max('seq');
             foreach ($questions as $questionId) {
                 Capsule::table('deia_questions')
                     ->where('deia_question_id', '=', $questionId)
@@ -168,7 +176,12 @@ class RenameDemographicToDeiaMigration extends Migration
             }
         }
 
+        if (!Capsule::schema()->hasTable('deia_response_options')) {
+            return;
+        }
+
         $questionIds = Capsule::table('deia_response_options')
+            ->whereNull('seq')
             ->select('deia_question_id')
             ->distinct()
             ->pluck('deia_question_id');
@@ -176,10 +189,13 @@ class RenameDemographicToDeiaMigration extends Migration
         foreach ($questionIds as $questionId) {
             $responseOptionIds = Capsule::table('deia_response_options')
                 ->where('deia_question_id', '=', $questionId)
+                ->whereNull('seq')
                 ->orderBy('deia_response_option_id', 'asc')
                 ->pluck('deia_response_option_id');
 
-            $sequence = 0;
+            $sequence = (float) Capsule::table('deia_response_options')
+                ->where('deia_question_id', '=', $questionId)
+                ->max('seq');
             foreach ($responseOptionIds as $responseOptionId) {
                 Capsule::table('deia_response_options')
                     ->where('deia_response_option_id', '=', $responseOptionId)
