@@ -69,9 +69,14 @@ class DAO extends EntityDAO
     {
         $deiaResponseOption = parent::fromRow($row);
 
-        if ($deiaResponseOption->isTranslated() && @unserialize($deiaResponseOption->getData('optionText'))) {
+        if ($deiaResponseOption->isTranslated()) {
             $serializedOptionText = $deiaResponseOption->getData('optionText');
-            $deiaResponseOption->setData('optionText', unserialize($serializedOptionText));
+            if (is_string($serializedOptionText)) {
+                $unserializedOptionText = @unserialize($serializedOptionText, ['allowed_classes' => false]);
+                if ($unserializedOptionText !== false) {
+                    $deiaResponseOption->setData('optionText', $unserializedOptionText);
+                }
+            }
         }
 
         return $deiaResponseOption;
