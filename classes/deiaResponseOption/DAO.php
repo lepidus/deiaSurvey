@@ -72,13 +72,29 @@ class DAO extends EntityDAO
         if ($deiaResponseOption->isTranslated()) {
             $serializedOptionText = $deiaResponseOption->getData('optionText');
             if (is_string($serializedOptionText)) {
-                $unserializedOptionText = @unserialize($serializedOptionText, ['allowed_classes' => false]);
-                if ($unserializedOptionText !== false) {
+                $unserializedOptionText = $this->unserializeLocalizedMap($serializedOptionText);
+                if ($unserializedOptionText !== null) {
                     $deiaResponseOption->setData('optionText', $unserializedOptionText);
                 }
             }
         }
 
         return $deiaResponseOption;
+    }
+
+    private function unserializeLocalizedMap(string $serialized): ?array
+    {
+        $unserialized = @unserialize($serialized, ['allowed_classes' => false]);
+        if (!is_array($unserialized)) {
+            return null;
+        }
+
+        foreach ($unserialized as $locale => $value) {
+            if (!is_string($locale) || !is_string($value)) {
+                return null;
+            }
+        }
+
+        return $unserialized;
     }
 }
