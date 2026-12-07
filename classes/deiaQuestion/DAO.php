@@ -72,14 +72,22 @@ class DAO extends EntityDAO
     {
         $deiaQuestion = parent::fromRow($row);
 
-        if ($deiaQuestion->isTranslated() && @unserialize($deiaQuestion->getData('questionText'))) {
+        if ($deiaQuestion->isTranslated()) {
             $serializedQuestionText = $deiaQuestion->getData('questionText');
-            $deiaQuestion->setData('questionText', unserialize($serializedQuestionText));
-        }
+            if (is_string($serializedQuestionText)) {
+                $unserializedQuestionText = @unserialize($serializedQuestionText, ['allowed_classes' => false]);
+                if ($unserializedQuestionText !== false) {
+                    $deiaQuestion->setData('questionText', $unserializedQuestionText);
+                }
+            }
 
-        if ($deiaQuestion->isTranslated() && @unserialize($deiaQuestion->getData('questionDescription'))) {
             $serializedQuestionDescription = $deiaQuestion->getData('questionDescription');
-            $deiaQuestion->setData('questionDescription', unserialize($serializedQuestionDescription));
+            if (is_string($serializedQuestionDescription)) {
+                $unserializedQuestionDescription = @unserialize($serializedQuestionDescription, ['allowed_classes' => false]);
+                if ($unserializedQuestionDescription !== false) {
+                    $deiaQuestion->setData('questionDescription', $unserializedQuestionDescription);
+                }
+            }
         }
 
         return $deiaQuestion;
