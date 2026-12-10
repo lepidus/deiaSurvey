@@ -30,7 +30,7 @@ class DeiaResponseOption extends \PKP\core\DataObject
 
     public function getLocalizedOptionText(): string
     {
-        return $this->getLocalizedTextualData('optionText');
+        return (string) ($this->getLocalizedTextualData('optionText') ?? '');
     }
 
     public function setOptionText(string $text, ?string $locale = null)
