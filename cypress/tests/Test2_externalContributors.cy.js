@@ -161,10 +161,13 @@ function newSubmission(data) {
 	data.additionalAuthors.forEach(author => {
 		if (!('role' in author)) author.role = 'Author';
 		cy.get('a[id^="component-grid-users-author-authorgrid-addAuthor-button-"]').click();
-        // The contributor form can extend beyond the scrollable modal.
+        // PKP moves focus to the modal during its opening transition.
+        cy.get('.pkp_modal.is_visible').should('have.css', 'opacity', '1');
         cy.get('.pkp_modal.is_visible form#editAuthor').within(() => {
-            cy.get('input[id^="givenName-en_US-"]').click().type(author.givenName, {delay: 0});
-            cy.get('input[id^="familyName-en_US-"]').type(author.familyName, {delay: 0});
+            cy.get('input[id^="givenName-en_US-"]').click().type(author.givenName, {delay: 0})
+                .should('have.value', author.givenName);
+            cy.get('input[id^="familyName-en_US-"]').type(author.familyName, {delay: 0})
+                .should('have.value', author.familyName);
             cy.get('select[id=country]').select(author.country);
             cy.get('input[id^="email"]').type(author.email, {delay: 0});
             if ('affiliation' in author) cy.get('input[id^="affiliation-en_US-"]').type(author.affiliation, {delay: 0});
