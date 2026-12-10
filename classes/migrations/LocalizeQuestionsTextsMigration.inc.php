@@ -103,7 +103,7 @@ class LocalizeQuestionsTextsMigration extends Migration
             return $decodedValue;
         }
 
-        $unserializedValue = @unserialize($settingValue);
+        $unserializedValue = @unserialize($settingValue, ['allowed_classes' => false]);
         return $unserializedValue === false && $settingValue !== 'b:0;' ? $settingValue : $unserializedValue;
     }
 

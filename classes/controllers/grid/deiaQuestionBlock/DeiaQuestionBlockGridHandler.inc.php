@@ -368,6 +368,10 @@ class DeiaQuestionBlockGridHandler extends \GridHandler
 
     public function uploadQuestionBlocksFile($args, $request)
     {
+        if (!$request->isPost() || !$request->checkCSRF()) {
+            return new JSONMessage(false, __('form.csrfInvalid'));
+        }
+
         import('lib.pkp.classes.file.TemporaryFileManager');
         $temporaryFileManager = new \TemporaryFileManager();
         $temporaryFile = $temporaryFileManager->handleUpload('uploadedFile', $request->getUser()->getId());

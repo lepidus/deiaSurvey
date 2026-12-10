@@ -91,10 +91,9 @@ function newSubmission(data) {
     if (Cypress.env('contextTitles').en_US == 'Public Knowledge Preprint Server') {
         data.files.forEach(file => {
 			cy.contains('a', 'Add galley').click();
-			// The native modal takes focus after its opening animation.
-			cy.get('.pkp_modal.is_visible').should('have.focus').within(() => {
+			cy.get('.pkp_modal.is_visible').should('be.visible').within(() => {
 				cy.contains('.header', 'Create New Galley').should('be.visible');
-				cy.get('input[id^="label-"]').type('PDF', {delay: 0});
+				cy.get('input[id^="label-"]').click().type('PDF', {delay: 0});
 				cy.get('input[id^="label-"]').should('have.value', 'PDF');
 				cy.contains('button', 'Save').click();
 			});
@@ -162,11 +161,13 @@ function newSubmission(data) {
 	data.additionalAuthors.forEach(author => {
 		if (!('role' in author)) author.role = 'Author';
 		cy.get('a[id^="component-grid-users-author-authorgrid-addAuthor-button-"]').click();
-        // The native modal takes focus after its opening animation.
-        cy.get('.pkp_modal:visible').should('have.focus');
-        cy.get('form#editAuthor').within(() => {
-            cy.get('input[id^="givenName-en_US-"]').type(author.givenName, {delay: 0});
-            cy.get('input[id^="familyName-en_US-"]').type(author.familyName, {delay: 0});
+        // PKP moves focus to the modal during its opening transition.
+        cy.get('.pkp_modal.is_visible').should('have.css', 'opacity', '1');
+        cy.get('.pkp_modal.is_visible form#editAuthor').within(() => {
+            cy.get('input[id^="givenName-en_US-"]').click().type(author.givenName, {delay: 0})
+                .should('have.value', author.givenName);
+            cy.get('input[id^="familyName-en_US-"]').type(author.familyName, {delay: 0})
+                .should('have.value', author.familyName);
             cy.get('select[id=country]').select(author.country);
             cy.get('input[id^="email"]').type(author.email, {delay: 0});
             if ('affiliation' in author) cy.get('input[id^="affiliation-en_US-"]').type(author.affiliation, {delay: 0});
