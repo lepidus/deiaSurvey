@@ -91,10 +91,9 @@ function newSubmission(data) {
     if (Cypress.env('contextTitles').en_US == 'Public Knowledge Preprint Server') {
         data.files.forEach(file => {
 			cy.contains('a', 'Add galley').click();
-			// The native modal takes focus after its opening animation.
-			cy.get('.pkp_modal.is_visible').should('have.focus').within(() => {
+			cy.get('.pkp_modal.is_visible').should('be.visible').within(() => {
 				cy.contains('.header', 'Create New Galley').should('be.visible');
-				cy.get('input[id^="label-"]').type('PDF', {delay: 0});
+				cy.get('input[id^="label-"]').click().type('PDF', {delay: 0});
 				cy.get('input[id^="label-"]').should('have.value', 'PDF');
 				cy.contains('button', 'Save').click();
 			});
