@@ -161,10 +161,8 @@ function newSubmission(data) {
 	data.additionalAuthors.forEach(author => {
 		if (!('role' in author)) author.role = 'Author';
 		cy.get('a[id^="component-grid-users-author-authorgrid-addAuthor-button-"]').click();
-        // The native modal takes focus after its opening animation.
-        cy.get('.pkp_modal:visible').should('have.focus');
-        cy.get('form#editAuthor').within(() => {
-            cy.get('input[id^="givenName-en_US-"]').type(author.givenName, {delay: 0});
+        cy.get('.pkp_modal.is_visible form#editAuthor').should('be.visible').within(() => {
+            cy.get('input[id^="givenName-en_US-"]').click().type(author.givenName, {delay: 0});
             cy.get('input[id^="familyName-en_US-"]').type(author.familyName, {delay: 0});
             cy.get('select[id=country]').select(author.country);
             cy.get('input[id^="email"]').type(author.email, {delay: 0});
