@@ -79,7 +79,7 @@ function conditionalTextQuestion(showWhen) {
 	};
 }
 
-function importBlock(block, rowTitle = block.title.en_US) {
+function importBlock(block, blocksToRemove, rowTitle = block.title.en_US) {
 	cy.get(blocksGrid).find('a.pkp_linkaction_importQuestionBlocks').click();
 	cy.get('#deiaQuestionBlocksImportForm').should('be.visible').then(($form) => {
 		const action = $form.attr('action');
@@ -90,15 +90,18 @@ function importBlock(block, rowTitle = block.title.en_US) {
 		// Use the real import endpoints without depending on Plupload's browser transport.
 		cy.window().then(async (win) => {
 			const formData = new win.FormData();
+			formData.append('csrfToken', csrfToken);
 			formData.append('uploadedFile', new win.File([fileContent], 'conditional-questions.json', {
 				type: 'application/json',
 			}));
 			const response = await win.fetch(uploadUrl, {method: 'POST', body: formData});
 			return response.json();
 		}).then((upload) => {
-			expect(upload.status).to.equal(true);
+			expect(upload.status, 'question block upload').to.equal(true);
 			return postForm(action, {csrfToken, temporaryFileId: upload.temporaryFileId});
-		}).its('status').should('equal', true);
+		}).its('status').should('equal', true).then(() => {
+			blocksToRemove.unshift(rowTitle);
+		});
 	});
 
 	openQuestionBlocks();
@@ -194,7 +197,6 @@ describe('DEIA Survey - Conditional questions', function () {
 		this.withdrawRespondentConsent = false;
 		prepareManager();
 		openQuestionBlocks();
-		cy.then(() => this.blocksToRemove.push(this.title));
 	});
 
 	afterEach(function () {
@@ -234,7 +236,7 @@ describe('DEIA Survey - Conditional questions', function () {
 			choiceQuestion('TYPE_DROP_DOWN_BOX', text, [text]),
 		]);
 		block.description.en_US = text;
-		importBlock(block, this.title);
+		importBlock(block, this.blocksToRemove, this.title);
 		setBlockActive(this.title, true);
 		openProfile();
 		cy.contains(`${survey} legend`, this.title).closest('fieldset').within(() => {
@@ -254,7 +256,7 @@ describe('DEIA Survey - Conditional questions', function () {
 		importBlock(makeBlock(this.title, [
 			choiceQuestion('TYPE_RADIO_BUTTONS', radioSource, ['Yes', 'No']),
 			conditionalTextQuestion(),
-		]));
+		]), this.blocksToRemove);
 		openQuestions(this.title);
 		openRowAction(questionsGrid, dependentQuestion, 'Edit');
 
@@ -288,9 +290,8 @@ describe('DEIA Survey - Conditional questions', function () {
 		importBlock(makeBlock(this.title, [
 			choiceQuestion('TYPE_CHECKBOXES', checkboxSource, checkboxOptions),
 			conditionalTextQuestion([0, 2]),
-		]));
+		]), this.blocksToRemove);
 		const importedTitle = `${this.title} copy`;
-		this.blocksToRemove.unshift(importedTitle);
 		const exportUrl = `${contextUrl}/$$$call$$$/plugins/generic/deia-survey/classes/controllers/grid/`
 			+ 'deia-question-block/deia-question-block-grid/export-selected-question-blocks';
 		cy.contains(`${blocksGrid} tr.gridRow`, this.title).invoke('attr', 'id').then((rowId) => {
@@ -301,7 +302,7 @@ describe('DEIA Survey - Conditional questions', function () {
 		}).then((exported) => {
 			expect(exported.blocks).to.have.length(1);
 			expect(exported.blocks[0].questions[1].showWhen).to.deep.equal([0, 2]);
-			importBlock({...exported.blocks[0], title: {en_US: importedTitle}});
+			importBlock({...exported.blocks[0], title: {en_US: importedTitle}}, this.blocksToRemove);
 		});
 
 		openRowAction(blocksGrid, importedTitle, 'Preview');
@@ -317,7 +318,7 @@ describe('DEIA Survey - Conditional questions', function () {
 		importBlock(makeBlock(this.title, [
 			choiceQuestion('TYPE_CHECKBOXES', checkboxSource, checkboxOptions),
 			conditionalTextQuestion([0, 2]),
-		]));
+		]), this.blocksToRemove);
 		openQuestions(this.title);
 		cy.get(questionsGrid).find('a.pkp_linkaction_orderItems').click();
 		cy.contains(`${questionsGrid} tr.ordering`, checkboxSource).then(($target) => {
@@ -355,7 +356,7 @@ describe('DEIA Survey - Conditional questions', function () {
 		importBlock(makeBlock(this.title, [
 			choiceQuestion('TYPE_CHECKBOXES', checkboxSource, checkboxOptions),
 			conditionalTextQuestion([0, 2]),
-		]));
+		]), this.blocksToRemove);
 		setBlockActive(this.title, true);
 		cy.logout();
 		cy.login('jnovak', null, context);
