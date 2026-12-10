@@ -24,7 +24,9 @@ class EncryptResponsesMigration extends Migration
                 ->whereIn('setting_name', ['responseValue', 'optionsInputValue'])
                 ->chunkById(
                     self::CHUNK_SIZE,
-                    $this->checkResponsesChunkEncryption(...),
+                    function ($rows) {
+                        $this->checkResponsesChunkEncryption($rows);
+                    },
                     'deia_response_setting_id'
                 );
         });

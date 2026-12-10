@@ -70,6 +70,12 @@ class DeiaQuestionBlockJsonImporter
         if (!$this->hasTextualData($questionData['questionText'] ?? null)) {
             throw new InvalidArgumentException('Missing question text.');
         }
+
+        foreach ((array) ($questionData['responseOptions'] ?? []) as $optionData) {
+            if (!is_array($optionData) || !$this->hasTextualData($optionData['optionText'] ?? null)) {
+                throw new InvalidArgumentException('Missing response option text.');
+            }
+        }
     }
 
     private function validateCondition($condition, array $questions, int $position): void

@@ -30,7 +30,7 @@ class DeiaResponseOption extends \PKP\core\DataObject
 
     public function getLocalizedOptionText(bool $cleanExemplification = false): string
     {
-        $text = $this->getLocalizedTextualData('optionText');
+        $text = (string) ($this->getLocalizedTextualData('optionText') ?? '');
         if ($cleanExemplification) {
             $text = trim(preg_replace('/\s*\(.*?\)/', '', $text));
         }

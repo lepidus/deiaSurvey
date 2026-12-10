@@ -73,17 +73,41 @@ class DAO extends EntityDAO
     {
         $deiaQuestion = parent::fromRow($row);
 
-        if ($deiaQuestion->isTranslated() && @unserialize($deiaQuestion->getData('questionText'))) {
+        if ($deiaQuestion->isTranslated()) {
             $serializedQuestionText = $deiaQuestion->getData('questionText');
-            $deiaQuestion->setData('questionText', unserialize($serializedQuestionText));
-        }
+            if (is_string($serializedQuestionText)) {
+                $unserializedQuestionText = $this->unserializeLocalizedMap($serializedQuestionText);
+                if ($unserializedQuestionText !== null) {
+                    $deiaQuestion->setData('questionText', $unserializedQuestionText);
+                }
+            }
 
-        if ($deiaQuestion->isTranslated() && @unserialize($deiaQuestion->getData('questionDescription'))) {
             $serializedQuestionDescription = $deiaQuestion->getData('questionDescription');
-            $deiaQuestion->setData('questionDescription', unserialize($serializedQuestionDescription));
+            if (is_string($serializedQuestionDescription)) {
+                $unserializedQuestionDescription = $this->unserializeLocalizedMap($serializedQuestionDescription);
+                if ($unserializedQuestionDescription !== null) {
+                    $deiaQuestion->setData('questionDescription', $unserializedQuestionDescription);
+                }
+            }
         }
 
         return $deiaQuestion;
+    }
+
+    private function unserializeLocalizedMap(string $serialized): ?array
+    {
+        $unserialized = @unserialize($serialized, ['allowed_classes' => false]);
+        if (!is_array($unserialized)) {
+            return null;
+        }
+
+        foreach ($unserialized as $locale => $value) {
+            if (!is_string($locale) || !is_string($value)) {
+                return null;
+            }
+        }
+
+        return $unserialized;
     }
 
     public function resequence(int $deiaQuestionBlockId): void

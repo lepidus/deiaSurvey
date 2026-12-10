@@ -11,7 +11,10 @@
                         op="uploadQuestionBlocksFile"
                         escape=false
                     },
-                    baseUrl: {$baseUrl|json_encode}
+                    baseUrl: {$baseUrl|json_encode},
+                    multipart_params: {ldelim}
+                        csrfToken: $('input[name=csrfToken]', '#deiaQuestionBlocksImportForm').val()
+                    {rdelim}
                 {rdelim}
             {rdelim}
         );
