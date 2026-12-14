@@ -2,18 +2,16 @@
 
 namespace APP\plugins\generic\deiaSurvey\tests;
 
-require_once(__DIR__ . '/../autoload.php');
-import('lib.pkp.tests.PKPTestCase');
+require_once(__DIR__ . '/helpers/RepairTestCase.php');
+use APP\plugins\generic\deiaSurvey\tests\helpers\RepairTestCase;
+use Illuminate\Database\Schema\Blueprint;
 
 use Config;
-use PKPTestCase;
 use APP\plugins\generic\deiaSurvey\classes\DataEncryption;
 use APP\plugins\generic\deiaSurvey\classes\migrations\ResponseEncryptionRepair;
-use Illuminate\Database\SQLiteConnection;
 use Illuminate\Encryption\Encrypter;
-use PDO;
 
-class ResponseEncryptionRepairTest extends PKPTestCase
+class ResponseEncryptionRepairTest extends RepairTestCase
 {
     public function testRetriesLegacyResponsesWithoutChangingUnreadableOrCurrentCiphertext(): void
     {
@@ -21,9 +19,12 @@ class ResponseEncryptionRepairTest extends PKPTestCase
         $original = $config;
         try {
             $config['security']['api_key_secret'] = 'fixture';
-            $db = new SQLiteConnection(new PDO('sqlite::memory:'));
-            $db->statement('CREATE TABLE deia_response_settings (deia_response_setting_id INTEGER PRIMARY KEY,
-                setting_name TEXT, setting_value TEXT)');
+            $db = $this->fixtureDatabase();
+            $this->createFixtureTable('deia_response_settings', function (Blueprint $table) {
+                $table->increments('deia_response_setting_id');
+                $table->string('setting_name');
+                $table->text('setting_value');
+            });
             $encryption = new DataEncryption();
             $repair = new ResponseEncryptionRepair();
             $legacy = new Encrypter(hash('sha256', 'fixture', true), 'AES-256-CBC');
