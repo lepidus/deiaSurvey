@@ -24,7 +24,7 @@ class DataEncryption
     private function getSecretFromConfig(): string
     {
         $secret = Config::getVar('security', 'api_key_secret');
-        if ($secret === "") {
+        if (!is_string($secret) || $secret === '') {
             throw new Exception("DEIA Survey - A secret must be set in the config file ('api_key_secret') so that keys can be encrypted and decrypted");
         }
 

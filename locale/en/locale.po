@@ -487,3 +487,6 @@ msgstr "A conditional question must follow the question it depends on."
 
 msgid "plugins.generic.deiaSurvey.profile.saveFailed"
 msgstr "The survey could not be saved. Check your answers and try again."
+
+msgid "plugins.generic.deiaSurvey.profile.unreadable"
+msgstr "Some responses could not be read. Editing is disabled to avoid overwriting them. Please contact the site team. Withdrawing your consent will delete your responses."

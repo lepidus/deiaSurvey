@@ -488,3 +488,6 @@ msgstr "A pergunta condicional deve vir depois da pergunta da qual depende."
 
 msgid "plugins.generic.deiaSurvey.profile.saveFailed"
 msgstr "Não foi possível salvar o questionário. Confira suas respostas e tente novamente."
+
+msgid "plugins.generic.deiaSurvey.profile.unreadable"
+msgstr "Algumas respostas não puderam ser lidas. Para evitar substituí-las, a edição está suspensa. Entre em contato com a equipe do portal. Se retirar seu consentimento, suas respostas serão excluídas."

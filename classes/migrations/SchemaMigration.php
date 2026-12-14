@@ -2,6 +2,7 @@
 
 namespace APP\plugins\generic\deiaSurvey\classes\migrations;
 
+use APP\plugins\generic\deiaSurvey\classes\ConsentSettings;
 use APP\core\Application;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -12,20 +13,33 @@ class SchemaMigration extends Migration
 {
     public function up(): void
     {
+        $this->repairStructure();
+        (new ResponseEncryptionRepair())->run(DB::connection());
+    }
+
+    public function repairStructure(): void
+    {
         $connection = DB::connection();
         if ($connection->getDriverName() === 'pgsql') {
-            $connection->transaction(function () {
+            $connection->transaction(function () use ($connection) {
                 $this->createMissingTables();
+                (new QuestionStructureRepair())->repair($connection);
                 $this->restorePostgresSettingsIndexes();
             });
             return;
         }
 
         $this->createMissingTables();
+        (new QuestionStructureRepair())->repair($connection);
     }
 
     private function createMissingTables(): void
     {
+        $db = DB::connection();
+        if ($db->getSchemaBuilder()->hasTable('user_settings')) {
+            ConsentSettings::migrate($db);
+        }
+
         $applicationName = Application::get()->getName();
 
         if (!Schema::hasTable('deia_question_blocks')) {
