@@ -173,19 +173,47 @@ class DeiaDataService
             ->getMany()
             ->toArray();
 
-        if (empty($deiaResponses)) {
-            if (
-                $question->getQuestionType() == DeiaQuestion::TYPE_CHECKBOXES
-                || $question->getQuestionType() == DeiaQuestion::TYPE_RADIO_BUTTONS
-            ) {
-                return ['value' => [], 'optionsInputValue' => []];
+        $response = array_shift($deiaResponses);
+        if (!$response) {
+            if (!in_array($question->getQuestionType(), [
+                DeiaQuestion::TYPE_CHECKBOXES,
+                DeiaQuestion::TYPE_RADIO_BUTTONS,
+            ])) {
+                return ['value' => null];
             }
-
-            return ['value' => null];
+            return ['value' => [], 'optionsInputValue' => []];
         }
 
-        $firstResponse = array_shift($deiaResponses);
-        return ['value' => $firstResponse->getValue(), 'optionsInputValue' => $firstResponse->getOptionsInputValue()];
+        return $this->profileResponse(
+            $question->getQuestionType(),
+            $response->getValue(),
+            $response->getOptionsInputValue()
+        );
+    }
+
+    public function profileResponse(int $type, $value, $inputs): array
+    {
+        // Never pass unreadable storage values to Smarty or use them as option IDs.
+        $valid = $type === DeiaQuestion::TYPE_DROP_DOWN_BOX
+            ? (is_int($value) || (is_string($value) && ctype_digit($value)))
+            : is_array($value);
+        if (!$valid || ($inputs !== null && $inputs !== '' && !is_array($inputs))) {
+            return ['value' => [], 'optionsInputValue' => [], 'unreadable' => true];
+        }
+
+        return ['value' => $value, 'optionsInputValue' => $inputs ?: []];
+    }
+
+    public function hasUnreadableResponses(array $blocks): bool
+    {
+        foreach ($blocks as $block) {
+            foreach ($block['questions'] as $question) {
+                if (!empty($question['response']['unreadable'])) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public function registerUserResponses(int $userId, array $responses, array $responseOptionsInputs)

@@ -3,15 +3,12 @@
 namespace APP\plugins\generic\deiaSurvey\classes\migrations;
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Support\Facades\DB;
 
-class RepairPostgresSchemaMigration extends Migration
+class RepairSurveySchemaMigration extends Migration
 {
     public function up(): void
     {
-        if (DB::connection()->getDriverName() === 'pgsql') {
-            (new SchemaMigration())->up();
-        }
+        (new SchemaMigration())->repairStructure();
     }
 
     public function down(): void
