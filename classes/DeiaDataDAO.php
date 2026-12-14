@@ -8,24 +8,23 @@ class DeiaDataDAO extends \DAO
 {
     public function getConsentSetting(int $userId): ?array
     {
-        $result = Capsule::table('user_settings')
+        $settings = Capsule::table('user_settings')
             ->where('user_id', '=', $userId)
-            ->where('setting_name', '=', 'deiaDataConsent')
-            ->first();
-
-        if (is_null($result)) {
+            ->whereIn('setting_name', [ConsentSettings::CURRENT, ConsentSettings::LEGACY])
+            ->orderByRaw('CASE WHEN setting_name = ? THEN 1 ELSE 0 END', [ConsentSettings::CURRENT])
+            ->orderByDesc('locale')
+            ->get();
+        if ($settings->isEmpty()) {
             return null;
         }
 
-        $setting = get_object_vars($result);
-        $settingValue = json_decode($setting['setting_value'], true);
-
-        // Handles wrong data structure used in previous versions
-        if (array_key_exists('contextId', $settingValue)) {
-            $settingValue = [$settingValue];
-        }
-
-        return ['value' => $settingValue];
+        $setting = $settings->last();
+        $values = $settings->where('locale', $setting->locale)->pluck('setting_value')->all();
+        return [
+            'name' => $setting->setting_name,
+            'locale' => $setting->locale,
+            'value' => ConsentSettings::merge(...$values),
+        ];
     }
 
     public function userHasDeiaConsent(int $userId): bool
@@ -82,7 +81,8 @@ class DeiaDataDAO extends \DAO
 
         Capsule::table('user_settings')
             ->where('user_id', '=', $userId)
-            ->where('setting_name', '=', 'deiaDataConsent')
+            ->where('setting_name', '=', $consentSetting['name'])
+            ->where('locale', $consentSetting['locale'])
             ->update([
                 'setting_value' => json_encode($settingValue)
             ]);

@@ -99,7 +99,7 @@ class QuestionsForm extends \Form
             $contextDao = \DAORegistry::getDAO('JournalDAO');
             $userConsentSetting = array_map(function ($contextConsent) use ($contextDao) {
                 $consentSettingContext = $contextDao->getById($contextConsent['contextId']);
-                $contextConsent['contextName'] = $consentSettingContext->getLocalizedName();
+                $contextConsent['contextName'] = $consentSettingContext ? $consentSettingContext->getLocalizedName() : '';
                 return $contextConsent;
             }, $userConsentSetting['value']);
         }

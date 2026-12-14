@@ -1,5 +1,6 @@
 <?php
 
+use APP\plugins\generic\deiaSurvey\classes\ConsentSettings;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Illuminate\Database\Schema\Blueprint;
@@ -236,9 +237,7 @@ class RenameDemographicToDeiaMigration extends Migration
     private function renameSettings(): void
     {
         if (Capsule::schema()->hasTable('user_settings')) {
-            Capsule::table('user_settings')
-                ->where('setting_name', '=', 'demographicDataConsent')
-                ->update(['setting_name' => 'deiaDataConsent']);
+            ConsentSettings::migrate(Capsule::connection());
         }
 
         if (Capsule::schema()->hasTable('author_settings')) {
