@@ -5,6 +5,5 @@
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\RenameDemographicToDeiaMigration" />
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\RepairSurveySchemaMigration" />
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\LocalizeQuestionsTextsMigration" />
-    <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\ReencryptResponsesWithAppKeyMigration" />
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\EncryptResponsesMigration" />
 </install>

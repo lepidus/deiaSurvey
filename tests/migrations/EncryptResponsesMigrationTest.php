@@ -2,7 +2,7 @@
 
 namespace APP\plugins\generic\deiaSurvey\tests\migrations;
 
-use APP\plugins\generic\deiaSurvey\classes\migrations\ReencryptResponsesWithAppKeyMigration;
+use APP\plugins\generic\deiaSurvey\classes\migrations\EncryptResponsesMigration;
 use APP\plugins\generic\deiaSurvey\tests\helpers\DatabaseTestCase;
 use APP\plugins\generic\deiaSurvey\tests\helpers\TestHelperTrait;
 use Illuminate\Encryption\Encrypter;
@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use PKP\config\Config;
 
-class ReencryptResponsesWithAppKeyMigrationTest extends DatabaseTestCase
+class EncryptResponsesMigrationTest extends DatabaseTestCase
 {
     use TestHelperTrait;
 
@@ -36,7 +36,7 @@ class ReencryptResponsesWithAppKeyMigrationTest extends DatabaseTestCase
             'setting_value' => $legacyPayload,
         ]);
 
-        (new ReencryptResponsesWithAppKeyMigration())->up();
+        (new EncryptResponsesMigration())->up();
 
         $updatedValue = DB::table('deia_response_settings')
             ->where('deia_response_id', $responseId)
@@ -57,7 +57,7 @@ class ReencryptResponsesWithAppKeyMigrationTest extends DatabaseTestCase
             'setting_value' => $encryptedValue,
         ]);
 
-        (new ReencryptResponsesWithAppKeyMigration())->up();
+        (new EncryptResponsesMigration())->up();
 
         $updatedValue = DB::table('deia_response_settings')
             ->where('deia_response_id', $responseId)
@@ -78,7 +78,7 @@ class ReencryptResponsesWithAppKeyMigrationTest extends DatabaseTestCase
             'setting_value' => $legacyValue,
         ]);
 
-        (new ReencryptResponsesWithAppKeyMigration())->up();
+        (new EncryptResponsesMigration())->up();
 
         self::assertSame($legacyValue, DB::table('deia_response_settings')
             ->where('deia_response_id', $responseId)
