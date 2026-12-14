@@ -13,6 +13,12 @@ class SchemaMigration extends Migration
 {
     public function up(): void
     {
+        $this->repairStructure();
+        (new ResponseEncryptionRepair())->run(DB::connection());
+    }
+
+    public function repairStructure(): void
+    {
         $connection = DB::connection();
         if ($connection->getDriverName() === 'pgsql') {
             $connection->transaction(function () use ($connection) {
