@@ -7,7 +7,7 @@ class RepairSurveySchemaMigration extends Migration
 {
     public function up(): void
     {
-        (new SchemaMigration())->up();
+        (new SchemaMigration())->repairStructure();
     }
 
     public function down(): void
