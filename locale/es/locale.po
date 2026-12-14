@@ -488,3 +488,6 @@ msgstr "La pregunta condicional debe aparecer después de la pregunta de la que 
 
 msgid "plugins.generic.deiaSurvey.profile.saveFailed"
 msgstr "No se pudo guardar el cuestionario. Revise sus respuestas e inténtelo de nuevo."
+
+msgid "plugins.generic.deiaSurvey.profile.unreadable"
+msgstr "No se pudieron leer algunas respuestas. La edición está suspendida para evitar sobrescribirlas. Contacte al equipo del portal. Si retira su consentimiento, se eliminarán sus respuestas."
