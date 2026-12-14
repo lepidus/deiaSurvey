@@ -28,7 +28,7 @@ class QuestionsForm extends \Form
         }
 
         if ($args) {
-            $this->setData('deiaDataConsent', $args['deiaDataConsent']);
+            $this->setData('deiaDataConsent', $args['deiaDataConsent'] ?? null);
             $this->loadQuestionResponsesByForm($args);
         }
 
@@ -80,6 +80,7 @@ class QuestionsForm extends \Form
         $deiaDataService  = new DeiaDataService();
         $questionBlocks = $deiaDataService->retrieveQuestionBlocks($context->getId(), true);
         $this->setData('questionBlocks', $questionBlocks);
+        $this->setData('unreadableResponses', $deiaDataService->hasUnreadableResponses($questionBlocks));
         $this->setData('questionTypeConsts', DeiaQuestion::getQuestionTypeConstants());
 
         parent::initData();
@@ -112,6 +113,9 @@ class QuestionsForm extends \Form
         }
 
         $dataConsentOption = $this->getData('deiaDataConsent');
+        if (!in_array($dataConsentOption, ['0', '1', 0, 1, true, false], true)) {
+            return false;
+        }
 
         $deiaDataDao = new DeiaDataDAO();
         $context = $this->request->getContext();
@@ -124,8 +128,13 @@ class QuestionsForm extends \Form
         }
 
         if ($dataConsentOption) {
+            $service = new DeiaDataService();
+            if ($service->hasUnreadableResponses($service->retrieveQuestionBlocks($context->getId(), true))) {
+                return false;
+            }
+
             try {
-                [$responses, $responseOptionsInputs] = (new DeiaDataService())->normalizeResponses(
+                [$responses, $responseOptionsInputs] = $service->normalizeResponses(
                     $context->getId(),
                     $this->getData('responses') ?? [],
                     $this->getData('responseOptionsInputs') ?? [],
