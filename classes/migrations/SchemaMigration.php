@@ -13,14 +13,16 @@ class SchemaMigration extends Migration
     {
         $connection = Capsule::connection();
         if ($connection->getDriverName() === 'pgsql') {
-            $connection->transaction(function () {
+            $connection->transaction(function () use ($connection) {
                 $this->createMissingTables();
+                (new QuestionStructureRepair())->repair($connection);
                 $this->restorePostgresSettingsIndexes();
             });
             return;
         }
 
         $this->createMissingTables();
+        (new QuestionStructureRepair())->repair($connection);
     }
 
     private function createMissingTables(): void

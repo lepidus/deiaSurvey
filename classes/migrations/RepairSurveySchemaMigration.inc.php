@@ -2,15 +2,12 @@
 
 use Illuminate\Database\Migrations\Migration;
 use APP\plugins\generic\deiaSurvey\classes\migrations\SchemaMigration;
-use Illuminate\Database\Capsule\Manager as Capsule;
 
-class RepairPostgresSchemaMigration extends Migration
+class RepairSurveySchemaMigration extends Migration
 {
     public function up(): void
     {
-        if (Capsule::connection()->getDriverName() === 'pgsql') {
-            (new SchemaMigration())->up();
-        }
+        (new SchemaMigration())->up();
     }
 
     public function down(): void
