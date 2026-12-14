@@ -5,7 +5,6 @@ namespace APP\plugins\generic\deiaSurvey\tests;
 require_once(__DIR__ . '/helpers/RepairTestCase.php');
 use APP\plugins\generic\deiaSurvey\tests\helpers\RepairTestCase;
 use Illuminate\Database\Schema\Blueprint;
-
 use Config;
 use APP\plugins\generic\deiaSurvey\classes\DataEncryption;
 use APP\plugins\generic\deiaSurvey\classes\migrations\ResponseEncryptionRepair;
