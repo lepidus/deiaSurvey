@@ -41,7 +41,11 @@
 	</div>
 {/if}
 {assign var="deiaConsentLocked" value=is_null($deiaDataConsent)&&!is_null($userConsentSetting)}
-<form class="pkp_form deiaQuestionnaire" id="deiaSurveyForm" method="post" action="{url op="saveDeiaData"}" enctype="multipart/form-data"{if $deiaConsentLocked} data-deia-locked{/if}>
+{if $unreadableResponses}
+    <p role="alert">{translate key="plugins.generic.deiaSurvey.profile.unreadable"}</p>
+{/if}
+{assign var="disableConsentYes" value=$deiaConsentLocked||$unreadableResponses}
+<form class="pkp_form deiaQuestionnaire" id="deiaSurveyForm" method="post" action="{url op="saveDeiaData"}" enctype="multipart/form-data"{if $disableConsentYes} data-deia-locked{/if}>
 	{csrf}
 
 	{fbvFormSection id="deiaConsentSection" list="false" label='plugins.generic.deiaSurvey.consent' description='plugins.generic.deiaSurvey.consent.description' required=true}
@@ -52,7 +56,7 @@
 			{assign var=checkedConsentYes value=$deiaDataConsent}
 			{assign var=checkedConsentNo value=!$deiaDataConsent}
 		{/if}
-		{fbvElement type="radio" id="deiaDataConsentYes" name="deiaDataConsent" disabled=$deiaConsentLocked value=1 checked=$checkedConsentYes required=true label="plugins.generic.deiaSurvey.consent.yes"}
+		{fbvElement type="radio" id="deiaDataConsentYes" name="deiaDataConsent" disabled=$disableConsentYes value=1 checked=$checkedConsentYes required=true label="plugins.generic.deiaSurvey.consent.yes"}
 		{fbvElement type="radio" id="deiaDataConsentNo" name="deiaDataConsent" disabled=$deiaConsentLocked value=0 checked=$checkedConsentNo required=true label="plugins.generic.deiaSurvey.consent.no"}
 	{/fbvFormSection}
 
