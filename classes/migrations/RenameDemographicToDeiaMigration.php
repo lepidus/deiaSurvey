@@ -2,6 +2,7 @@
 
 namespace APP\plugins\generic\deiaSurvey\classes\migrations;
 
+use APP\plugins\generic\deiaSurvey\classes\ConsentSettings;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -90,9 +91,7 @@ class RenameDemographicToDeiaMigration extends Migration
     private function renameSettings(): void
     {
         if (Schema::hasTable('user_settings')) {
-            DB::table('user_settings')
-                ->where('setting_name', '=', 'demographicDataConsent')
-                ->update(['setting_name' => 'deiaDataConsent']);
+            ConsentSettings::migrate(DB::connection());
         }
 
         if (Schema::hasTable('author_settings')) {

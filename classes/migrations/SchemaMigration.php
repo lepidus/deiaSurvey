@@ -2,6 +2,7 @@
 
 namespace APP\plugins\generic\deiaSurvey\classes\migrations;
 
+use APP\plugins\generic\deiaSurvey\classes\ConsentSettings;
 use APP\core\Application;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
@@ -26,6 +27,11 @@ class SchemaMigration extends Migration
 
     private function createMissingTables(): void
     {
+        $db = DB::connection();
+        if ($db->getSchemaBuilder()->hasTable('user_settings')) {
+            ConsentSettings::migrate($db);
+        }
+
         $applicationName = Application::get()->getName();
 
         if (!Schema::hasTable('deia_question_blocks')) {
