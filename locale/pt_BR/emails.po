@@ -45,3 +45,6 @@ msgstr "Confirmação de associação de respostas DEIA"
 
 msgid "emails.confirmDeiaEmail.description"
 msgstr "Email para confirmar a associação das respostas anteriores do Questionário DEIA à conta do usuário."
+
+msgid "emails.requestCollectionContributorData.directLink"
+msgstr "Você pode realizar o preenchimento do questionário acessando o seguinte endereço: <a href=\"{$questionnaireUrl}\">Questionário DEIA</a>."
