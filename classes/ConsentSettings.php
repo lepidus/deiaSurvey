@@ -34,6 +34,27 @@ class ConsentSettings
         return array_values($contexts);
     }
 
+    /** Rows are ordered legacy first, so current decisions win within each locale. */
+    public static function resolve(iterable $rows): array
+    {
+        $locales = [];
+        foreach ($rows as $row) {
+            $locales[$row->locale][] = $row->setting_value;
+        }
+
+        $contexts = [];
+        foreach ($locales as $values) {
+            foreach (self::merge(...$values) as $entry) {
+                // Across locales there is no timestamp to establish which decision was last.
+                $id = (int) $entry['contextId'];
+                if (!isset($contexts[$id]) || !$entry['consentOption']) {
+                    $contexts[$id] = $entry;
+                }
+            }
+        }
+        return array_values($contexts);
+    }
+
     public static function migrate(Connection $db): void
     {
         $db->transaction(function () use ($db) {
