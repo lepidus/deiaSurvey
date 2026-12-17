@@ -95,11 +95,8 @@ class QuestionnaireResponseValidator
             if (!isset($definedOptionInputs[$optionId])) {
                 throw new DomainException('Response option input is not defined.');
             }
-            if ((string) $value === '' && empty($selectedOptions[$optionId]['hasInput'])) {
-                continue;
-            }
             if (empty($selectedOptions[$optionId]['hasInput'])) {
-                throw new DomainException('Response option input is outside the selected question.');
+                continue;
             }
             $normalizedInputs["responseOptionInput-{$optionId}"] = (string) $value;
         }
