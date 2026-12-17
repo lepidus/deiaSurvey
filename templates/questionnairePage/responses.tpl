@@ -8,7 +8,7 @@
     <h1>{$pageTitle|escape}</h1>
 
     <p>
-        {translate key="plugins.generic.deiaSurvey.questionnairePage.responsesFor.{$authorExternalType}" externalId=$authorExternalId}
+        {translate key="plugins.generic.deiaSurvey.questionnairePage.responsesFor.{$authorExternalType}" externalId=$authorExternalId|escape}
     </p>
 
     <fieldset class="fields">
@@ -24,7 +24,7 @@
 
     <p>{translate key="plugins.generic.deiaSurvey.questionnairePage.checkAnswersAnytime"}</p>
     <p>
-        {translate key="plugins.generic.deiaSurvey.questionnairePage.dataMigration.{$authorExternalType}" externalId=$authorExternalId}
+        {translate key="plugins.generic.deiaSurvey.questionnairePage.dataMigration.{$authorExternalType}" externalId=$authorExternalId|escape}
     </p>
 
     <a id="deleteDeiaData" href="{url op="deleteData" authorId=$authorId authorToken=$authorToken}">
