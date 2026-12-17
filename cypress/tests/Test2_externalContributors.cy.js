@@ -185,8 +185,9 @@ describe('DEIA Survey - External contributors data collecting', function() {
         cy.get('#nav-tab button:contains("Text")').click();
 
         cy.contains('In order to improve our publication, we collect DEIA (Diversity, Equity, Inclusion, and Accessibility) data from the authors of our submissions through an online questionnaire');
-        cy.contains("If you don't have an ORCID record, you can fill in the questionnaire at the following address:");
-        cy.get('.text-view').should('not.contain.text', 'DEIA Survey with ORCID');
+        cy.get('.text-view')
+            .should('contain.text', 'You can fill in the questionnaire at the following address:')
+            .and('not.contain.text', 'ORCID');
         cy.get('.text-view a[href*="/deiaQuestionnaire/orcidAuthorize"]').should('not.exist');
         cy.get(questionnaireLink).should('have.length', 1).and('have.attr', 'href').then((href) => {
             cy.visit(href, {log: false});

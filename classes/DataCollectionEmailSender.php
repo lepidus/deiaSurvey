@@ -146,13 +146,15 @@ class DataCollectionEmailSender
 
     private function withoutOrcidLink(string $body, ?string $locale): string
     {
-        // Remove the complete ORCID paragraph from the default template.
+        // Match the original paragraphs also stored in installations predating this upgrade.
         $default = __('emails.requestCollectionContributorData.body', [], $locale);
         $paragraphs = preg_split('~(?:<br\s*/?>\s*){2,}~i', $default);
         foreach ($paragraphs as $paragraph) {
             if (strpos($paragraph, '{$orcidQuestionnaireUrl}') !== false) {
                 $body = str_replace($paragraph, '', $body);
-                break;
+            } elseif (strpos($paragraph, '{$questionnaireUrl}') !== false) {
+                $directLink = __('emails.requestCollectionContributorData.directLink', [], $locale);
+                $body = str_replace($paragraph, $directLink, $body);
             }
         }
 
