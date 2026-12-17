@@ -31,9 +31,9 @@ class QuestionnaireResponseValidatorTest extends TestCase
             'malformed checkbox array' => [['question-20-checkbox' => '201'], []],
             'duplicate options' => [['question-20-checkbox' => ['201', '201']], []],
             'option from another question' => [['question-20-checkbox' => ['999']], []],
-            'input for unselected option' => [
+            'input for unknown option' => [
                 ['question-20-checkbox' => ['201']],
-                ['responseOptionInput-202' => 'other'],
+                ['responseOptionInput-999' => 'other'],
             ],
             'malformed input key' => [
                 ['question-20-checkbox' => ['201']],
@@ -63,7 +63,7 @@ class QuestionnaireResponseValidatorTest extends TestCase
         ], $normalized);
     }
 
-    public function testIgnoresEmptyInputForAnUnselectedDefinedOption(): void
+    public function testIgnoresStaleInputForAnUnselectedDefinedOption(): void
     {
         $normalized = (new QuestionnaireResponseValidator())->normalize(
             $this->questions(),
@@ -71,7 +71,7 @@ class QuestionnaireResponseValidatorTest extends TestCase
                 'question-10-text' => 'answer',
                 'question-20-checkbox' => ['201'],
             ],
-            ['responseOptionInput-202' => '']
+            ['responseOptionInput-202' => 'discard this']
         );
 
         self::assertSame([], $normalized['responseOptionsInputs']);
