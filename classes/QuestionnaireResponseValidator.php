@@ -125,11 +125,8 @@ class QuestionnaireResponseValidator
             if (!isset($definedOptionInputs[$optionId])) {
                 throw new \InvalidArgumentException('Response option input is not defined');
             }
-            if ($value === '' && !isset($allowedOptionInputs[$optionId])) {
-                continue;
-            }
             if (!isset($allowedOptionInputs[$optionId])) {
-                throw new \InvalidArgumentException('Response option input is not allowed');
+                continue;
             }
             $normalizedInputs[$fieldName] = $value;
         }
