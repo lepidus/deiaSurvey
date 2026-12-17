@@ -16,7 +16,7 @@ class DetailedContextReport
     private $responseOptions;
     private $UTF8_BOM;
 
-    private bool $includeFreeText;
+    private $includeFreeText;
 
     public function __construct(bool $includeFreeText = false)
     {
