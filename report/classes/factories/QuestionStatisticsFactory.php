@@ -29,6 +29,12 @@ class QuestionStatisticsFactory
             $responseValue = $response->getValue();
 
             if ($this->questionTypeHasResponseOptions()) {
+                if ($this->questionType === DeiaQuestion::TYPE_DROP_DOWN_BOX
+                    && (is_int($responseValue) || (is_string($responseValue) && ctype_digit($responseValue)))
+                    && (int) $responseValue > 0
+                ) {
+                    $responseValue = [$responseValue];
+                }
                 if (!is_array($responseValue)) {
                     continue;
                 }
