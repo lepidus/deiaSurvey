@@ -27,7 +27,7 @@
 <h2 id="deiaSurveyTitle">
 	{translate key="plugins.generic.deiaSurvey.questionnairePage.index.title"}
 </h2>
-{if is_null($deiaDataConsent) && $userConsentSetting}
+{if $deiaDataConsent === null && $userConsentSetting}
 	<div id="deiaAlreadyAnsweredMessage" class="pkp_notification">
 		{capture assign="content"}
 			{translate key="plugins.generic.deiaSurvey.alreadyAnswered.{$applicationName}" contextName=$userConsentSetting[0]['contextName']}
@@ -40,7 +40,7 @@
 		}
 	</div>
 {/if}
-{assign var="deiaConsentLocked" value=is_null($deiaDataConsent)&&!is_null($userConsentSetting)}
+{assign var="deiaConsentLocked" value=($deiaDataConsent === null && $userConsentSetting !== null)}
 {if $unreadableResponses}
     <p role="alert">{translate key="plugins.generic.deiaSurvey.profile.unreadable"}</p>
 {/if}
@@ -49,7 +49,7 @@
 	{csrf}
 
 	{fbvFormSection id="deiaConsentSection" list="false" label='plugins.generic.deiaSurvey.consent' description='plugins.generic.deiaSurvey.consent.description' required=true}
-		{if is_null($deiaDataConsent)}
+		{if $deiaDataConsent === null}
 			{assign var=checkedConsentYes value=false}
 			{assign var=checkedConsentNo value=false}
 		{else}
