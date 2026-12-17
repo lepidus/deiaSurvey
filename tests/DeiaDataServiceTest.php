@@ -48,6 +48,35 @@ class DeiaDataServiceTest extends \DatabaseTestCase
         parent::tearDown();
     }
 
+    public function testDiscardsTextForAnUnselectedOption(): void
+    {
+        $other = new class () {
+            public function getId(): int
+            {
+                return 12;
+            }
+
+            public function hasInputField(): bool
+            {
+                return true;
+            }
+        };
+        $service = $this->getMockBuilder(DeiaDataService::class)->onlyMethods(['retrieveAllQuestions'])->getMock();
+        $service->method('retrieveAllQuestions')->with(1)->willReturn([
+            ['id' => 1, 'type' => DeiaQuestion::TYPE_CHECKBOXES, 'inputType' => 'checkbox',
+                'responseOptions' => [11 => 'Yes', 12 => $other]],
+        ]);
+        [$responses, $inputs] = $service->normalizeResponses(
+            1,
+            ['question-1-checkbox' => ['11']],
+            ['responseOptionInput-12' => 'discard this'],
+            false
+        );
+
+        self::assertSame(['question-1-checkbox' => [11]], $responses);
+        self::assertSame([], $inputs);
+    }
+
     public function testRejectsClientSuppliedQuestionType(): void
     {
         $questionId = $this->createDeiaQuestion();

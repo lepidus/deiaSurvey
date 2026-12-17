@@ -9,6 +9,7 @@ require_once dirname(__DIR__) . '/DeiaSurveyPlugin.php';
 
 use Application;
 use Request;
+use APP\plugins\generic\deiaSurvey\classes\DataCollectionEmailSender;
 use APP\plugins\generic\deiaSurvey\classes\DeiaDataService;
 use APP\plugins\generic\deiaSurvey\classes\OrcidClient;
 use APP\plugins\generic\deiaSurvey\classes\QuestionnaireTokenService;
@@ -89,6 +90,20 @@ class OrcidQuestionnaireTest extends QuestionnaireSecurityTestCase
             return new OrcidClient($plugin, $contextId, $this->httpClient);
         });
         $this->input = ['authorId' => $this->authorId, 'authorToken' => $this->token, 'code' => 'oauth-code'];
+    }
+
+    public function testDefaultInvitationWithoutOrcidRetainsOnlyTheDirectLink(): void
+    {
+        $method = new \ReflectionMethod(DataCollectionEmailSender::class, 'withoutOrcidLink');
+        $method->setAccessible(true);
+        foreach (['en_US', 'pt_BR', 'es_ES'] as $locale) {
+            $messages = new \LocaleFile($locale, dirname(__DIR__) . "/locale/{$locale}/emails.po");
+            $default = $messages->translate('emails.requestCollectionContributorData.body');
+            self::assertStringContainsString('ORCID', $default);
+            $body = $method->invoke(new DataCollectionEmailSender(), $default, $locale);
+            self::assertStringNotContainsString('ORCID', $body);
+            self::assertSame(1, substr_count($body, '{$questionnaireUrl}'));
+        }
     }
 
     public function testMemberApiRequestsOnlyAuthentication(): void

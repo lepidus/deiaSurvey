@@ -146,13 +146,20 @@ class DataCollectionEmailSender
 
     private function withoutOrcidLink(string $body, ?string $locale): string
     {
-        // Remove the complete ORCID paragraph from the default template.
-        $default = __('emails.requestCollectionContributorData.body', [], $locale);
+        $locale = $locale ?? \AppLocale::getLocale();
+        if (!preg_match('/^[a-z]{2}_[A-Z]{2}$/D', $locale) || !is_file(dirname(__DIR__) . "/locale/{$locale}/emails.po")) {
+            $locale = MASTER_LOCALE;
+        }
+        // OJS 3.3 loads emails.po during installation, but not on every request.
+        $messages = new \LocaleFile($locale, dirname(__DIR__) . "/locale/{$locale}/emails.po");
+        $default = $messages->translate('emails.requestCollectionContributorData.body');
         $paragraphs = preg_split('~(?:<br\s*/?>\s*){2,}~i', $default);
         foreach ($paragraphs as $paragraph) {
             if (strpos($paragraph, '{$orcidQuestionnaireUrl}') !== false) {
                 $body = str_replace($paragraph, '', $body);
-                break;
+            } elseif (strpos($paragraph, '{$questionnaireUrl}') !== false) {
+                $directLink = $messages->translate('emails.requestCollectionContributorData.directLink');
+                $body = str_replace($paragraph, $directLink, $body);
             }
         }
 

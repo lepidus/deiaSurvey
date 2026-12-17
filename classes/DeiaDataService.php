@@ -184,10 +184,7 @@ class DeiaDataService
                 throw new \InvalidArgumentException('Response option input is not allowed.');
             }
             if (!isset($selectedOptionIds[$optionId])) {
-                if ((string) $value === '') {
-                    continue;
-                }
-                throw new \InvalidArgumentException('Response option input is not selected.');
+                continue;
             }
             $normalizedOptionInputs[$fieldName] = (string) $value;
         }
