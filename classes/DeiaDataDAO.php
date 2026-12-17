@@ -107,37 +107,20 @@ class DeiaDataDAO extends \DAO
 
     public function getConsentStatsByContext(int $contextId): array
     {
-        $results = $this->consentConnection()->table('user_settings')
-            ->where('setting_name', '=', 'deiaDataConsent')
-            ->get();
+        $stats = ['consentCount' => 0, 'noConsentCount' => 0];
+        $users = $this->consentRows()
+            ->get(['user_id', 'locale', 'setting_value'])
+            ->groupBy('user_id');
 
-        $consentCount = 0;
-        $noConsentCount = 0;
-
-        foreach ($results as $result) {
-            $setting = get_object_vars($result);
-            $settingValue = json_decode($setting['setting_value'], true);
-
-            // Handles wrong data structure used in previous versions
-            if (array_key_exists('contextId', $settingValue)) {
-                $settingValue = [$settingValue];
-            }
-
-            foreach ($settingValue as $contextConsent) {
-                if ($contextConsent['contextId'] == $contextId) {
-                    if ($contextConsent['consentOption']) {
-                        $consentCount++;
-                    } else {
-                        $noConsentCount++;
-                    }
+        foreach ($users as $rows) {
+            foreach (ConsentSettings::resolve($rows) as $entry) {
+                if ((int) $entry['contextId'] === $contextId) {
+                    $stats[$entry['consentOption'] ? 'consentCount' : 'noConsentCount']++;
                     break;
                 }
             }
         }
 
-        return [
-            'consentCount' => $consentCount,
-            'noConsentCount' => $noConsentCount
-        ];
+        return $stats;
     }
 }

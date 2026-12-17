@@ -108,4 +108,17 @@ class ConsentSettingsTest extends RepairTestCase
         $dao->updateDeiaConsent(3, 3, false);
         self::assertFalse($dao->getDeiaConsentOption(3, 3));
     }
+
+    public function testStatsCountEachUserOnceWithTheEffectiveDecision(): void
+    {
+        $dao = $this->consentDao();
+        self::assertSame(['consentCount' => 1, 'noConsentCount' => 1], $dao->getConsentStatsByContext(1));
+        self::assertSame(['consentCount' => 1, 'noConsentCount' => 0], $dao->getConsentStatsByContext(2));
+        self::assertSame(['consentCount' => 0, 'noConsentCount' => 0], $dao->getConsentStatsByContext(3));
+
+        $dao->updateDeiaConsent(1, 1, false);
+        self::assertSame(['consentCount' => 1, 'noConsentCount' => 1], $dao->getConsentStatsByContext(1));
+        $dao->updateDeiaConsent(1, 1, true);
+        self::assertSame(['consentCount' => 2, 'noConsentCount' => 0], $dao->getConsentStatsByContext(1));
+    }
 }
