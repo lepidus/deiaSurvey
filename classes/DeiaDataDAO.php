@@ -2,28 +2,36 @@
 
 namespace APP\plugins\generic\deiaSurvey\classes;
 
+use Illuminate\Database\Connection;
 use PKP\db\DAO;
 use Illuminate\Support\Facades\DB;
 
 class DeiaDataDAO extends DAO
 {
-    public function getConsentSetting(int $userId): ?array
+    protected function consentConnection(): Connection
     {
-        $settings = DB::table('user_settings')
-            ->where('user_id', '=', $userId)
+        return DB::connection();
+    }
+
+    private function consentRows()
+    {
+        return $this->consentConnection()->table('user_settings')
             ->whereIn('setting_name', [ConsentSettings::CURRENT, ConsentSettings::LEGACY])
             ->orderByRaw('CASE WHEN setting_name = ? THEN 1 ELSE 0 END', [ConsentSettings::CURRENT])
-            ->orderByDesc('locale')
-            ->get();
+            ->orderByDesc('locale');
+    }
+
+    public function getConsentSetting(int $userId): ?array
+    {
+        $settings = $this->consentRows()->where('user_id', $userId)->get();
         if ($settings->isEmpty()) {
             return null;
         }
 
         $setting = $settings->last();
-        $values = $settings->where('locale', $setting->locale)->pluck('setting_value')->all();
         return [
             'id' => $setting->user_setting_id,
-            'value' => ConsentSettings::merge(...$values),
+            'value' => ConsentSettings::resolve($settings),
         ];
     }
 
@@ -51,38 +59,33 @@ class DeiaDataDAO extends DAO
 
     public function updateDeiaConsent(int $contextId, int $userId, bool $consentOption)
     {
-        $consentSetting = $this->getConsentSetting($userId);
-
-        if (is_null($consentSetting)) {
-            $settingValue = json_encode([['contextId' => $contextId, 'consentOption' => $consentOption]]);
-            DB::table('user_settings')->insert([
-                'user_id' => $userId,
-                'setting_name' => 'deiaDataConsent',
-                'setting_value' => $settingValue
-            ]);
-
-            return;
-        }
-
-        $settingValue = $consentSetting['value'];
-        $contextIsPresent = false;
-        foreach ($settingValue as $key => $contextConsent) {
-            if ($contextConsent['contextId'] == $contextId) {
-                $settingValue[$key]['consentOption'] = $consentOption;
-                $contextIsPresent = true;
-                break;
+        $db = $this->consentConnection();
+        $db->transaction(function () use ($db, $contextId, $userId, $consentOption) {
+            $rows = $this->consentRows()->where('user_id', $userId)->lockForUpdate()->get();
+            $decision = json_encode([['contextId' => $contextId, 'consentOption' => $consentOption]]);
+            if ($rows->isEmpty()) {
+                $db->table('user_settings')->insert([
+                    'user_id' => $userId,
+                    'setting_name' => ConsentSettings::CURRENT,
+                    'setting_value' => $decision,
+                ]);
+                return;
             }
-        }
 
-        if (!$contextIsPresent) {
-            $settingValue[] = ['contextId' => $contextId, 'consentOption' => $consentOption];
-        }
-
-        DB::table('user_settings')
-            ->where('user_setting_id', $consentSetting['id'])
-            ->update([
-                'setting_value' => $settingValue
-            ]);
+            // Replace every copy of this decision so an older refusal cannot override a new choice.
+            $matches = $rows->filter(function ($row) use ($contextId) {
+                $entries = ConsentSettings::merge($row->setting_value);
+                return in_array($contextId, array_column($entries, 'contextId'));
+            });
+            $targets = $matches->isEmpty() ? [$rows->last()] : $matches;
+            foreach ($targets as $row) {
+                $db->table('user_settings')
+                    ->where('user_id', $userId)
+                    ->where('setting_name', $row->setting_name)
+                    ->where('locale', $row->locale)
+                    ->update(['setting_value' => json_encode(ConsentSettings::merge($row->setting_value, $decision))]);
+            }
+        });
     }
 
     public function thereIsUserWithSetting(string $value, string $type): bool
@@ -103,7 +106,7 @@ class DeiaDataDAO extends DAO
 
     public function getConsentStatsByContext(int $contextId): array
     {
-        $results = DB::table('user_settings')
+        $results = $this->consentConnection()->table('user_settings')
             ->where('setting_name', '=', 'deiaDataConsent')
             ->get();
 
