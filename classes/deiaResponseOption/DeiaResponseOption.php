@@ -28,9 +28,13 @@ class DeiaResponseOption extends \PKP\core\DataObject
         $this->setData('isTranslated', $isTranslated);
     }
 
-    public function getLocalizedOptionText(): string
+    public function getLocalizedOptionText(bool $cleanExemplification = false): string
     {
-        return (string) ($this->getLocalizedTextualData('optionText') ?? '');
+        $text = (string) ($this->getLocalizedTextualData('optionText') ?? '');
+        if ($cleanExemplification) {
+            $text = trim(preg_replace('/\s*\(.*?\)/', '', $text));
+        }
+        return $text;
     }
 
     public function setOptionText(string $text, ?string $locale = null)

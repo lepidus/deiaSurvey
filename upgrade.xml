@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE install SYSTEM "../../../lib/pkp/dtd/install.dtd">
 
-<install version="2.0.1.1">
+<install>
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\RenameDemographicToDeiaMigration" />
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\RepairSurveySchemaMigration" />
     <migration class="APP\plugins\generic\deiaSurvey\classes\migrations\LocalizeQuestionsTextsMigration" />
