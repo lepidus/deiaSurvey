@@ -1,5 +1,19 @@
 import '../support/commands.js';
 
+// Only the DEIA invitation is relevant to the contributor email assertions.
+function assignReviewerWithoutEmail(name) {
+    const modal = '[data-cy="active-modal"]';
+    cy.get(modal).contains('button', 'Add Reviewer').click();
+    cy.waitJQuery();
+    cy.get('.listPanel--selectReviewer .pkpSearch__input', {timeout: 20000}).type(name, {delay: 0});
+    cy.contains('Select ' + name).click();
+    cy.waitJQuery();
+    cy.get(modal + ' #reviewerFormFooter input[name="skipEmail"]').check().should('be.checked');
+    cy.get(modal).contains('button', 'Add Reviewer').click();
+    cy.contains(name + ' was assigned to review');
+    cy.waitJQuery();
+}
+
 function answerDefaultQuestions() {
     cy.contains('label', 'Woman').within(() => {
         cy.get('input').check();
@@ -165,7 +179,7 @@ describe('DEIA Survey - External contributors data collecting', function() {
             cy.contains('button', 'Skip this email').click();
             cy.contains('button', 'Record Decision').click();
             cy.get('a.pkpButton').contains('View Submission').click();
-            cy.assignReviewer('Julie Janssen');
+            assignReviewerWithoutEmail('Julie Janssen');
 
             cy.clickDecision('Accept Submission');
             cy.recordDecisionAcceptSubmission(['Catherine Kwantes'], [], []);
@@ -233,7 +247,7 @@ describe('DEIA Survey - External contributors data collecting', function() {
             cy.contains('button', 'Skip this email').click();
             cy.contains('button', 'Record Decision').click();
             cy.get('a.pkpButton').contains('View Submission').click();
-            cy.assignReviewer('Julie Janssen');
+            assignReviewerWithoutEmail('Julie Janssen');
             
             cy.clickDecision('Accept Submission');
             cy.recordDecisionAcceptSubmission(['Catherine Kwantes'], [], []);
