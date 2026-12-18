@@ -58,12 +58,6 @@ describe('DEIA Survey - Plugin setup', function () {
 			expect(response.body.status).to.equal(true);
 			expect(response.body.content).to.equal('');
 		});
-		cy.get('body').then(($body) => {
-			const $close = $body.find('.pkp_modal:has(#orcidProfileSettingsForm) .pkpModalCloseButton');
-			if ($close.length) {
-				cy.wrap($close).scrollIntoView().should('be.visible').click();
-			}
-		});
 		cy.get('#orcidProfileSettingsForm').should('not.exist');
 		cy.get('.pkp_modal:has(#orcidProfileSettingsForm)').should('not.exist');
 
