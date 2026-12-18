@@ -25,9 +25,9 @@ class QuestionnaireResponseValidatorTest extends TestCase
             'option from another question' => [['question-1-text' => 'x', 'question-2-radio' => ['30']], []],
             'repeated question id' => [['question-1-text' => 'x', 'question-1-textarea' => 'y'], []],
             'malformed options array' => [['question-1-text' => 'x', 'question-2-radio' => '20'], []],
-            'input for unselected option' => [
+            'input for unknown option' => [
                 ['question-1-text' => 'x', 'question-2-radio' => ['20']],
-                ['responseOptionInput-21' => 'x'],
+                ['responseOptionInput-999' => 'x'],
             ],
         ];
     }
@@ -46,7 +46,7 @@ class QuestionnaireResponseValidatorTest extends TestCase
         self::assertSame(['responseOptionInput-20' => 'detail'], $inputs);
     }
 
-    public function testIgnoresEmptyInputForAnUnselectedDefinedOption(): void
+    public function testIgnoresStaleInputForAnUnselectedDefinedOption(): void
     {
         $questions = $this->questions();
         $questions[1]['responseOptions'][] = new class () {
@@ -64,7 +64,7 @@ class QuestionnaireResponseValidatorTest extends TestCase
         [, $inputs] = (new QuestionnaireResponseValidator())->validate(
             $questions,
             ['question-1-text' => 'answer', 'question-2-radio' => ['20']],
-            ['responseOptionInput-20' => 'detail', 'responseOptionInput-21' => ''],
+            ['responseOptionInput-20' => 'detail', 'responseOptionInput-21' => 'discard this'],
             false
         );
 

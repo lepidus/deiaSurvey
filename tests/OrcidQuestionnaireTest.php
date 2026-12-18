@@ -358,6 +358,21 @@ class OrcidQuestionnaireTest extends DatabaseTestCase
 
     public function testInvitationOmitsTheOrcidLinkWhenOrcidIsNotConfigured(): void
     {
+        $this->assertInvitationWithoutOrcid(
+            '<a href="{$questionnaireUrl}">DEIA Survey</a> '
+            . '<a href="{$orcidQuestionnaireUrl}">DEIA Survey with ORCID</a>'
+        );
+    }
+
+    public function testDefaultInvitationOmitsOrcidInstructionsWhenDisabled(): void
+    {
+        $default = __('emails.requestCollectionContributorData.body', [], 'en');
+        self::assertStringContainsString('ORCID', $default);
+        $this->assertInvitationWithoutOrcid($default);
+    }
+
+    private function assertInvitationWithoutOrcid(string $template): void
+    {
         DB::table('journal_settings')
             ->where('journal_id', $this->request->getContext()->getId())
             ->where('setting_name', OrcidManager::ENABLED)
@@ -379,8 +394,7 @@ class OrcidQuestionnaireTest extends DatabaseTestCase
             ], [
                 'name' => 'Request DEIA data',
                 'subject' => 'Request DEIA data',
-                'body' => '<a href="{$questionnaireUrl}">DEIA Survey</a> '
-                    . '<a href="{$orcidQuestionnaireUrl}">DEIA Survey with ORCID</a>',
+                'body' => $template,
             ]);
 
             (new DataCollectionEmailSender())->sendRequestDataCollectionEmails($submissionId);
@@ -389,7 +403,7 @@ class OrcidQuestionnaireTest extends DatabaseTestCase
             $body = Mail::sent(RequestCollectionContributorData::class)->first()->view;
             self::assertStringContainsString('href="{$questionnaireUrl}"', $body);
             self::assertStringNotContainsString('{$orcidQuestionnaireUrl}', $body);
-            self::assertStringNotContainsString('DEIA Survey with ORCID', $body);
+            self::assertStringNotContainsString('ORCID', $body);
         } finally {
             Mail::swap($mailer);
         }

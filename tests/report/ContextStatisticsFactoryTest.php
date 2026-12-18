@@ -5,6 +5,7 @@ namespace APP\plugins\generic\deiaSurvey\tests\report;
 use APP\plugins\generic\deiaSurvey\classes\deiaQuestion\DeiaQuestion;
 use APP\plugins\generic\deiaSurvey\classes\facades\Repo;
 use APP\plugins\generic\deiaSurvey\report\classes\factories\ContextStatisticsFactory;
+use APP\plugins\generic\deiaSurvey\report\classes\factories\QuestionStatisticsFactory;
 use APP\plugins\generic\deiaSurvey\tests\helpers\DatabaseTestCase;
 use APP\plugins\generic\deiaSurvey\tests\helpers\TestHelperTrait;
 
@@ -22,6 +23,23 @@ class ContextStatisticsFactoryTest extends DatabaseTestCase
         $this->addSchemaFile('deiaQuestionBlock');
         $this->addSchemaFile('deiaQuestion');
         $this->addSchemaFile('deiaResponseOption');
+    }
+
+    public function testCountsScalarDropdownAnswers(): void
+    {
+        $this->addSchemaFile('deiaResponse');
+        $block = $this->createQuestionBlock('Block', true, 1);
+        $question = $this->createQuestion($block, 'Dropdown', DeiaQuestion::TYPE_DROP_DOWN_BOX, 1);
+        $option = $this->createResponseOption($question, 'First', 1);
+        $repository = Repo::deiaResponse();
+        $repository->add($repository->newDataObject([
+            'deiaQuestionId' => $question,
+            'userId' => $this->createTestUser(),
+            'responseValue' => $option,
+        ]));
+
+        $factory = new QuestionStatisticsFactory($question, DeiaQuestion::TYPE_DROP_DOWN_BOX);
+        self::assertSame(1, $factory->createQuestionStatistics()->getOptionCount($option));
     }
 
     public function testCreatesPrintingGuideFromActiveQuestionBlocks(): void
