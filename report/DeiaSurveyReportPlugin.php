@@ -2,10 +2,8 @@
 
 namespace APP\plugins\generic\deiaSurvey\report;
 
-use APP\plugins\generic\deiaSurvey\report\classes\factories\SiteStatisticsReportFactory;
 use PKP\config\Config;
 use PKP\plugins\ReportPlugin;
-use PKP\security\Validation;
 
 class DeiaSurveyReportPlugin extends ReportPlugin
 {
@@ -35,23 +33,20 @@ class DeiaSurveyReportPlugin extends ReportPlugin
 
     public function display($args, $request)
     {
-        if (!$request->isPost() || $request->getUserVar('reportType') !== 'site') {
-            $form = new DeiaSurveyReportForm($this);
+        $form = new DeiaSurveyReportForm($this);
+        if ($request->isPost()) {
+            $reportParams = $request->getUserVars();
+            if (($reportParams['reportType'] ?? null) === 'context'
+                && ($reportParams['contextReportType'] ?? null) === 'contextDetailed') {
+                $reportParams['reportType'] = 'contextDetailed';
+            }
+            if (!$form->validateReportGeneration($reportParams, $request)) {
+                http_response_code(403);
+                return;
+            }
+            $form->generateReport($request, $reportParams);
+        } else {
             $form->display($request);
-            return;
         }
-
-        if (!Validation::isSiteAdmin() || !$request->checkCSRF()) {
-            http_response_code(403);
-            return;
-        }
-
-        header('cache-control: no-store');
-        header('content-type: text/comma-separated-values');
-        header('content-disposition: attachment; filename=site-deia-report-' . date('Ymd') . '.csv');
-
-        $siteStatsReportFactory = new SiteStatisticsReportFactory();
-        $report = $siteStatsReportFactory->createSiteReport();
-        $report->writeReport('php://output');
     }
 }
